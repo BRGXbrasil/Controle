@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Estoque">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<title>Estoque e entregas</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--texto:#1d1d1f;--sec:#86868b;--ter:#aeaeb2;--linha:rgba(0,0,0,.08);--acento:#0071e3;--pri:#1d1d1f;--pri-t:#fff;--neg:#d70015;--suave:#f0f0f2;--raio:18px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--texto:#f5f5f7;--sec:#98989d;--ter:#636366;--linha:rgba(255,255,255,.1);--acento:#2997ff;--pri:#f5f5f7;--pri-t:#000;--neg:#ff453a;--suave:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--texto);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;letter-spacing:-.01em}
+main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin:0 0 6px}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sec);margin:36px 4px 10px}
+p{margin:6px 0}
+a{color:var(--acento);text-decoration:none}
+b{font-weight:600}
+.sub{color:var(--sec);font-size:15px;margin-bottom:28px}
+.pequeno{font-size:13px;color:var(--sec);line-height:1.4}
+.card{background:var(--card);border-radius:var(--raio);padding:18px 20px;margin:0 0 12px}
+.lista{background:var(--card);border-radius:var(--raio);overflow:hidden;margin:0 0 12px}
+.item{display:flex;align-items:center;gap:14px;padding:15px 20px;min-height:60px;color:inherit;text-decoration:none;position:relative}
+.item+.item::before,.lista>*+*::before{content:"";position:absolute;top:0;left:20px;right:0;border-top:.5px solid var(--linha)}
+.lista>*{position:relative}
+.item .cx{flex:1;min-width:0}
+.item .t1{font-weight:500;letter-spacing:-.015em}
+.item .t2{color:var(--sec);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.item .dir{text-align:right;flex:none}
+a.item::after{content:"";width:8px;height:8px;border-top:1.5px solid var(--ter);border-right:1.5px solid var(--ter);transform:rotate(45deg);margin-left:2px;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:52px;border:0;border-radius:14px;font-family:inherit;font-size:17px;font-weight:500;letter-spacing:-.01em;background:var(--card);color:var(--texto);padding:0 18px;cursor:pointer;text-decoration:none;text-align:center}
+.btn.pri{background:var(--pri);color:var(--pri-t)}
+.btn.perigo{color:var(--neg)}
+.btn.pri.perigo{background:var(--neg);color:#fff}
+.btn:disabled{opacity:.35}
+.btn:active{opacity:.7}
+.btn.peq{min-height:38px;font-size:15px;width:auto;padding:0 14px;border-radius:10px;background:var(--suave)}
+.acoes{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.acoes .larga{grid-column:1/-1}
+.pilha{display:grid;gap:10px;margin:16px 0}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.ind{background:var(--card);border-radius:var(--raio);padding:18px 20px 16px;text-decoration:none;color:inherit;display:block}
+.ind .n{font-size:40px;line-height:1.05;font-weight:600;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.ind .r{color:var(--sec);font-size:14px;margin-top:6px}
+input,select,textarea{font-family:inherit;font-size:17px;color:inherit;background:var(--suave);border:0;border-radius:12px;padding:12px 14px;width:100%;min-height:50px;-webkit-appearance:none;appearance:none;letter-spacing:-.01em}
+.card input,.card select,.card textarea,.folha input,.folha textarea{background:var(--suave)}
+.filtros input,.filtros select{background:var(--card)}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--sec) 50%),linear-gradient(135deg,var(--sec) 50%,transparent 50%);background-position:calc(100% - 19px) 22px,calc(100% - 14px) 22px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+textarea{min-height:84px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--ter)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acento);outline-offset:0}
+.campo{display:block;margin-bottom:16px}
+.campo>span{display:block;font-size:13px;color:var(--sec);margin:0 0 8px 2px;font-weight:500}
+.stepper{display:flex;gap:6px}
+.stepper input{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;min-width:0}
+.stepper button{width:48px;flex:none;border:0;border-radius:12px;background:var(--suave);color:var(--texto);font-size:22px;font-weight:300;font-family:inherit}
+.linha-item{display:grid;grid-template-columns:1fr 150px 32px;gap:8px;align-items:center}
+.linha-item+.dica{margin:6px 0 16px 2px}
+.x{border:0;background:none;color:var(--ter);font-size:24px;width:32px;height:48px;padding:0}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:rgba(251,251,253,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+@media (prefers-color-scheme:dark){.tabbar{background:rgba(22,22,23,.82)}}
+.tabbar a{flex:1;max-width:136px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;font-size:10.5px;color:var(--ter);text-decoration:none;font-weight:500;letter-spacing:0}
+.tabbar a.ativo{color:var(--texto)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--raio);padding:14px 18px;margin-bottom:10px;font-size:14px;text-decoration:none;color:var(--sec);background:var(--card)}
+.banner::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--neg);flex:none;margin-top:7px}
+.banner.alerta::before{background:var(--texto)}
+.banner b{display:block;color:var(--texto);font-size:15px}
+main>.banner:last-of-type{margin-bottom:24px}
+.alerta-l{display:flex;gap:12px;padding:15px 20px;color:inherit;text-decoration:none}
+.ponto{width:8px;height:8px;border-radius:50%;flex:none;margin-top:8px;background:var(--ter)}
+.ponto.perigo{background:var(--neg)}.ponto.alerta{background:var(--texto)}.ponto.info{background:var(--ter)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--sec);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ter)}
+.badge.ok{color:var(--texto)}.badge.ok::before{background:var(--acento)}
+.badge.alerta::before{background:var(--ter)}
+.badge.perigo{color:var(--neg)}.badge.perigo::before{background:var(--neg)}
+.badge.azul::before{background:var(--texto)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{flex:1;min-width:96px;min-height:64px;border-radius:14px;border:0;background:var(--card);color:var(--texto);padding:8px 10px;font-family:inherit;font-size:16px;font-weight:500;line-height:1.25;letter-spacing:-.01em}
+.chip small{display:block;font-weight:400;font-size:12px;color:var(--sec);margin-top:2px}
+.chip.on{background:var(--pri);color:var(--pri-t)}
+.chip.on small{color:inherit;opacity:.7}
+.seg{display:flex;background:rgba(118,118,128,.12);border-radius:10px;padding:2px;overflow-x:auto;margin-bottom:16px}
+.seg button,.seg a{flex:1;border:0;background:transparent;padding:8px 10px;border-radius:8px;font-family:inherit;font-weight:500;font-size:13px;color:var(--texto);white-space:nowrap;text-decoration:none;text-align:center}
+.seg .on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.filtros .larga{grid-column:1/-1}
+.filtros input,.filtros select{min-height:44px;font-size:15px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.folha{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:26px 20px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.folha h3{margin:0 0 10px;font-size:22px;font-weight:600;letter-spacing:-.025em}
+.folha .corpo{margin-bottom:18px;white-space:pre-line;color:var(--sec);font-size:15px}
+.folha .btn:not(.pri){background:transparent}
+@media (min-width:640px){.ov{align-items:center}.folha{border-radius:22px}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pri);color:var(--pri-t);padding:12px 20px;border-radius:999px;font-size:15px;max-width:92vw;z-index:60;text-align:center;white-space:pre-line}
+.toast.erro{background:var(--neg);color:#fff;border-radius:16px}
+table.t{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.t th,.t td{padding:10px 6px;border-top:.5px solid var(--linha);text-align:right;vertical-align:top}
+.t th{font-size:12px;color:var(--sec);font-weight:500;border-top:0}
+.t th:first-child,.t td:first-child{text-align:left;padding-left:0}
+.rolar{overflow-x:auto}
+.neg{color:var(--neg)}.pos{color:var(--texto)}
+.grande{font-size:28px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+details{background:var(--card);border-radius:var(--raio);margin-bottom:10px;padding:0 20px}
+details>summary{list-style:none;padding:16px 0;font-weight:500;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details[open]>summary{border-bottom:.5px solid var(--linha)}
+details>div{padding:12px 0 16px}
+.fech{border-top:.5px solid var(--linha);padding:18px 0}
+.fech:first-child{border-top:0;padding-top:4px}
+.fech .topo{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:10px}
+.fech .dif{font-weight:500;font-size:14px;margin:10px 0 0}
+.fech textarea{margin-top:10px;min-height:64px}
+.oculto{display:none!important}
+.vazio{text-align:center;color:var(--sec);padding:36px 12px;font-size:15px}
+.hist{font-size:14px;border-top:.5px solid var(--linha);padding:12px 0}
+.hist:first-child{border-top:0}
+.erro-fatal{padding:30px 20px;max-width:560px;margin:40px auto}
+.linhas-acao .item{min-height:56px}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="sub">Carregando prévia...</p></main></div>
+<noscript>Ative o JavaScript para usar o sistema.</noscript>
+<script>
+'use strict';
+/* ===================== Núcleo: dados, regras de estoque e integridade ===================== */
+const APP_ID = 'controle-estoque-entregas';
+const APP_VERSAO = '1.0.0';
+const SCHEMA = 1;
+const DB_NOME = 'controle-estoque-previa';
+const DB_VERSAO = 1;
+const STORES = ['produtos', 'pedidos', 'movimentos', 'fechamentos', 'auditoria', 'config'];
+const H24 = 24 * 3600 * 1000;
+const ETAPAS = ['pronto', 'separado', 'embalado'];
+const NOME_ETAPA = { pronto: 'Pronto', separado: 'Separado', embalado: 'Embalado' };
+const TIPOS_MOV = ['entrada', 'saida', 'devolucao', 'ajuste_edicao', 'ajuste_fechamento', 'correcao_abertura'];
+const NOME_TIPO = {
+  entrada: 'Entrada', saida: 'Saída', devolucao: 'Devolução', ajuste_edicao: 'Ajuste de edição',
+  ajuste_fechamento: 'Ajuste de fechamento', correcao_abertura: 'Correção de abertura'
+};
+
+class ErroRegra extends Error {
+  constructor(msg, detalhes) { super(msg); this.name = 'ErroRegra'; this.detalhes = detalhes || null; }
+}
+
+const Relogio = { agora: () => Date.now() };
+
+function uid() {
+  const c = (typeof crypto !== 'undefined') ? crypto : null;
+  if (c && typeof c.randomUUID === 'function') { try { return c.randomUUID(); } catch (e) { /* contexto não seguro */ } }
+  const b = new Uint8Array(16);
+  if (c && c.getRandomValues) c.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/* Quantidades guardadas como inteiros de meias unidades: 2,5 => 5 */
+const Q = {
+  parse(txt) {
+    if (txt === null || txt === undefined) return null;
+    const s = String(txt).trim().replace(/\s/g, '').replace(',', '.');
+    if (s === '' || !/^\d+(\.\d+)?$/.test(s)) return null;
+    const h = Number(s) * 2;
+    if (!Number.isFinite(h) || Math.abs(h - Math.round(h)) > 1e-9) return null;
+    return Math.round(h);
+  },
+  fmt(h) {
+    if (h === null || h === undefined || h === '') return '';
+    const n = h / 2;
+    return (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace('.', ',');
+  },
+  sinal(h) { return (h > 0 ? '+' : '') + Q.fmt(h); }
+};
+
+const D = {
+  pad: n => String(n).padStart(2, '0'),
+  data(ts) { const d = new Date(ts); return `${D.pad(d.getDate())}/${D.pad(d.getMonth() + 1)}/${d.getFullYear()}`; },
+  hora(ts) { const d = new Date(ts); return `${D.pad(d.getHours())}:${D.pad(d.getMinutes())}`; },
+  dataHora(ts) { return ts ? `${D.data(ts)} ${D.hora(ts)}` : ''; },
+  chaveDia(ts) { const d = new Date(ts); return `${d.getFullYear()}-${D.pad(d.getMonth() + 1)}-${D.pad(d.getDate())}`; },
+  inicioDia(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); },
+  fimDia(ts) { const d = new Date(ts); d.setHours(23, 59, 59, 999); return d.getTime(); },
+  parseData(txt) {
+    const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(txt || ''));
+    if (!m) return null;
+    const dia = +m[1], mes = +m[2], ano = +m[3];
+    const d = new Date(ano, mes - 1, dia);
+    if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return null;
+    return d.getTime();
+  },
+  duracao(ms) {
+    if (ms < 0) ms = 0;
+    const min = Math.floor(ms / 60000), h = Math.floor(min / 60), d = Math.floor(h / 24);
+    if (d >= 1) return `${d} d ${h % 24} h`;
+    if (h >= 1) return `${h} h ${min % 60} min`;
+    return `${min} min`;
+  }
+};
+
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+const limpar = s => String(s || '').trim().replace(/\s+/g, ' ');
+
+function cyrb53(str, seed) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+const verificacao = texto => cyrb53(texto, 0) + cyrb53(texto, 7919);
+
+/* ----------------------------- IndexedDB ----------------------------- */
+function req(r) {
+  return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+function envolver(os) {
+  return {
+    get: k => req(os.get(k)),
+    todos: () => req(os.getAll()),
+    porIndice: (i, k) => req(os.index(i).getAll(k)),
+    put: v => req(os.put(v)),
+    add: v => req(os.add(v)),
+    del: k => req(os.delete(k)),
+    limpar: () => req(os.clear())
+  };
+}
+
+const DB = {
+  db: null,
+  aoFechar: null,
+  abrir(factory) {
+    return new Promise((res, rej) => {
+      if (!factory) { rej(new Error('Este navegador não oferece armazenamento local (IndexedDB).')); return; }
+      let r;
+      try { r = factory.open(DB_NOME, DB_VERSAO); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = ev => {
+        const db = r.result;
+        if (ev.oldVersion < 1) {
+          db.createObjectStore('produtos', { keyPath: 'id' });
+          const p = db.createObjectStore('pedidos', { keyPath: 'id' });
+          p.createIndex('status', 'status');
+          const m = db.createObjectStore('movimentos', { keyPath: 'seq', autoIncrement: true });
+          m.createIndex('produtoId', 'produtoId');
+          m.createIndex('pedidoId', 'pedidoId');
+          m.createIndex('chave', 'chave', { unique: true });
+          db.createObjectStore('fechamentos', { keyPath: 'id' });
+          const a = db.createObjectStore('auditoria', { keyPath: 'seq', autoIncrement: true });
+          a.createIndex('pedidoId', 'pedidoId');
+          a.createIndex('produtoId', 'produtoId');
+          db.createObjectStore('config', { keyPath: 'chave' });
+        }
+      };
+      r.onsuccess = () => {
+        this.db = r.result;
+        this.db.onversionchange = () => { this.fechar(); if (this.aoFechar) this.aoFechar(); };
+        res(this.db);
+      };
+      r.onerror = () => rej(r.error || new Error('Não foi possível abrir o banco de dados local.'));
+      r.onblocked = () => rej(new Error('O banco de dados está em uso por outra aba deste sistema. Feche as outras abas e recarregue.'));
+    });
+  },
+  fechar() { if (this.db) { try { this.db.close(); } catch (e) { /* já fechado */ } this.db = null; } },
+  /* Executa fn dentro de UMA transação. Qualquer erro desfaz tudo o que foi gravado nela. */
+  tx(nomes, modo, fn) {
+    return new Promise((resolve, reject) => {
+      if (!this.db) { reject(new Error('Banco de dados fechado. Recarregue a página.')); return; }
+      let t;
+      try { t = this.db.transaction(nomes, modo); } catch (e) { reject(e); return; }
+      const s = {};
+      for (const n of nomes) s[n] = envolver(t.objectStore(n));
+      let resultado, erro = null;
+      t.oncomplete = () => { if (erro) reject(erro); else resolve(resultado); };
+      t.onabort = () => reject(erro || t.error || new Error('A gravação foi cancelada pelo navegador. Nada foi alterado.'));
+      Promise.resolve().then(() => fn(s, t)).then(r => { resultado = r; }, e => {
+        erro = e;
+        try { t.abort(); } catch (x) { /* já finalizada */ }
+      });
+    });
+  }
+};
+
+async function cfgLer(s) {
+  const arr = await s.config.todos();
+  const c = {};
+  for (const r of arr) c[r.chave] = r.valor;
+  return c;
+}
+const cfgPor = (s, chave, valor) => s.config.put({ chave, valor });
+const auditar = (s, e) => s.auditoria.add(Object.assign({ em: Relogio.agora() }, e));
+const mapa = arr => new Map(arr.map(x => [x.id, x]));
+
+function somaMovs(movs) { const m = new Map(); for (const x of movs) m.set(x.produtoId, (m.get(x.produtoId) || 0) + x.qtd); return m; }
+function somaReservas(pedidos, excetoId) {
+  const m = new Map();
+  for (const p of pedidos) {
+    if (p.status !== 'aberto' || p.id === excetoId) continue;
+    for (const i of p.itens) m.set(i.produtoId, (m.get(i.produtoId) || 0) + i.qtd);
+  }
+  return m;
+}
+async function saldoProduto(s, produtoId) {
+  const ms = await s.movimentos.porIndice('produtoId', produtoId);
+  return ms.reduce((a, m) => a + m.qtd, 0);
+}
+function qtdItem(itens, produtoId) { const i = itens.find(x => x.produtoId === produtoId); return i ? i.qtd : 0; }
+function resumoItens(itens, prods) {
+  return itens.map(i => `${(prods.get(i.produtoId) || {}).nome || '?'} ${Q.fmt(i.qtd)}`).join(', ');
+}
+function fotoPedido(p, prods) {
+  return { cliente: p.cliente, itens: resumoItens(p.itens, prods), entregador: p.entregador, veiculo: p.veiculo, obs: p.obs };
+}
+
+function checarBloqueio(cfg) {
+  if (cfg.rascunhoId) throw new ErroRegra('Há uma contagem de fechamento em andamento. Conclua ou descarte a contagem antes de movimentar o estoque.');
+  if (cfg.aberturaPendenteId) throw new ErroRegra('Confirme o estoque inicial do novo dia (Abertura) antes de movimentar o estoque.');
+}
+
+function normalizarItens(itens, prods) {
+  if (!Array.isArray(itens) || !itens.length) throw new ErroRegra('Inclua pelo menos um produto no pedido.');
+  const m = new Map();
+  for (const it of itens) {
+    if (!it || !it.produtoId) throw new ErroRegra('Escolha o produto em todas as linhas do pedido.');
+    const p = prods.get(it.produtoId);
+    if (!p) throw new ErroRegra('Um dos produtos do pedido não existe mais.');
+    if (!Number.isInteger(it.qtd) || it.qtd <= 0) throw new ErroRegra(`Informe a quantidade de ${p.nome} (mínimo 0,5, em passos de 0,5).`);
+    m.set(it.produtoId, (m.get(it.produtoId) || 0) + it.qtd);
+  }
+  return [...m].map(([produtoId, qtd]) => ({ produtoId, qtd }));
+}
+
+function msgFaltas(faltas) {
+  return 'Estoque insuficiente. ' + faltas.map(f =>
+    `${f.nome}: pedido ${Q.fmt(f.pedido)}, disponível ${Q.fmt(Math.max(0, f.disponivel))}, faltam ${Q.fmt(f.falta)}`).join('; ') + '.';
+}
+
+/* verifica se cada item cabe em: saldo - reservado por OUTROS pedidos abertos */
+async function exigirDisponivel(s, itens, excetoPedidoId, prods) {
+  const abertos = await s.pedidos.porIndice('status', 'aberto');
+  const res = somaReservas(abertos, excetoPedidoId);
+  const faltas = [];
+  for (const it of itens) {
+    const saldo = await saldoProduto(s, it.produtoId);
+    const disp = saldo - (res.get(it.produtoId) || 0);
+    if (it.qtd > disp) faltas.push({ produtoId: it.produtoId, nome: prods.get(it.produtoId).nome, pedido: it.qtd, disponivel: disp, falta: it.qtd - Math.max(0, disp) });
+  }
+  if (faltas.length) throw new ErroRegra(msgFaltas(faltas), { faltas });
+}
+
+const Core = {
+  ErroRegra, Q, D, Relogio, norm, NOME_TIPO, NOME_ETAPA, ETAPAS, TIPOS_MOV, APP_ID, APP_VERSAO, SCHEMA, H24, DB, STORES,
+
+  async iniciar(factory) {
+    await DB.abrir(factory);
+    await DB.tx(['produtos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      if (cfg.inicioUso) return;
+      const agora = Relogio.agora();
+      await cfgPor(s, 'inicioUso', agora);
+      await cfgPor(s, 'schema', SCHEMA);
+      await cfgPor(s, 'seqPedido', 0);
+      await cfgPor(s, 'seqFechamento', 0);
+      const existentes = await s.produtos.todos();
+      if (!existentes.length) {
+        for (let i = 1; i <= 7; i++) {
+          await s.produtos.add({ id: uid(), nome: `Produto ${i}`, unidade: 'un', minimo: null, ativo: true, ordem: i, criadoEm: agora });
+        }
+        await auditar(s, { tipo: 'sistema_iniciado', descricao: 'Sistema iniciado com Produto 1 a Produto 7' });
+      }
+    });
+  },
+
+  async lerTudo() {
+    return DB.tx(STORES, 'readonly', async s => {
+      const d = {};
+      for (const n of STORES) d[n] = await s[n].todos();
+      d.cfg = {};
+      for (const r of d.config) d.cfg[r.chave] = r.valor;
+      return d;
+    });
+  },
+
+  /* ------------------------------ Produtos ------------------------------ */
+  async criarProduto({ nome, unidade, minimo }) {
+    nome = limpar(nome);
+    if (!nome) throw new ErroRegra('Informe o nome do produto.');
+    if (minimo !== null && minimo !== undefined && (!Number.isInteger(minimo) || minimo < 0)) throw new ErroRegra('Estoque mínimo inválido.');
+    return DB.tx(['produtos', 'auditoria'], 'readwrite', async s => {
+      const todos = await s.produtos.todos();
+      if (todos.some(p => norm(p.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
+      const p = { id: uid(), nome, unidade: limpar(unidade) || 'un', minimo: minimo ?? null, ativo: true, ordem: todos.reduce((a, x) => Math.max(a, x.ordem || 0), 0) + 1, criadoEm: Relogio.agora() };
+      await s.produtos.add(p);
+      await auditar(s, { tipo: 'produto_criado', produtoId: p.id, descricao: `Produto criado: ${nome}` });
+      return p;
+    });
+  },
+
+  async editarProduto(id, { nome, unidade, minimo }) {
+    nome = limpar(nome);
+    if (!nome) throw new ErroRegra('Informe o nome do produto.');
+    if (minimo !== null && minimo !== undefined && (!Number.isInteger(minimo) || minimo < 0)) throw new ErroRegra('Estoque mínimo inválido.');
+    return DB.tx(['produtos', 'auditoria'], 'readwrite', async s => {
+      const todos = await s.produtos.todos();
+      const p = todos.find(x => x.id === id);
+      if (!p) throw new ErroRegra('Produto não encontrado.');
+      if (todos.some(x => x.id !== id && norm(x.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
+      const antes = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo) };
+      p.nome = nome; p.unidade = limpar(unidade) || 'un'; p.minimo = minimo ?? null;
+      const depois = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo) };
+      if (JSON.stringify(antes) === JSON.stringify(depois)) return p;
+      await s.produtos.put(p);
+      await auditar(s, { tipo: 'produto_editado', produtoId: id, descricao: `Produto alterado: ${antes.nome}${antes.nome !== nome ? ' para ' + nome : ''}`, antes, depois });
+      return p;
+    });
+  },
+
+  async definirAtivo(id, ativo) {
+    return DB.tx(['produtos', 'pedidos', 'auditoria'], 'readwrite', async s => {
+      const p = await s.produtos.get(id);
+      if (!p) throw new ErroRegra('Produto não encontrado.');
+      if (p.ativo === ativo) return p;
+      if (!ativo) {
+        const abertos = await s.pedidos.porIndice('status', 'aberto');
+        const usam = abertos.filter(o => o.itens.some(i => i.produtoId === id));
+        if (usam.length) throw new ErroRegra(`${p.nome} está em ${usam.length} pedido(s) ainda não enviado(s) (${usam.map(o => '#' + o.numero).join(', ')}). Envie, edite ou cancele esses pedidos antes de desativar.`);
+      }
+      p.ativo = ativo;
+      await s.produtos.put(p);
+      await auditar(s, { tipo: ativo ? 'produto_reativado' : 'produto_desativado', produtoId: id, descricao: `${p.nome} ${ativo ? 'reativado' : 'desativado'}` });
+      return p;
+    });
+  },
+
+  async excluirProduto(id) {
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'fechamentos', 'auditoria'], 'readwrite', async s => {
+      const p = await s.produtos.get(id);
+      if (!p) throw new ErroRegra('Produto não encontrado.');
+      const movs = await s.movimentos.porIndice('produtoId', id);
+      if (movs.length) throw new ErroRegra('Este produto tem movimentações registradas e não pode ser excluído. Use Desativar.');
+      const peds = await s.pedidos.todos();
+      if (peds.some(o => o.itens.some(i => i.produtoId === id))) throw new ErroRegra('Este produto aparece em pedidos e não pode ser excluído. Use Desativar.');
+      const fechs = await s.fechamentos.todos();
+      if (fechs.some(f => f.itens.some(i => i.produtoId === id))) throw new ErroRegra('Este produto aparece em fechamentos e não pode ser excluído. Use Desativar.');
+      await s.produtos.del(id);
+      await auditar(s, { tipo: 'produto_excluido', produtoId: id, descricao: `Produto excluído (sem movimentações): ${p.nome}` });
+      return true;
+    });
+  },
+
+  /* ------------------------------ Pedidos ------------------------------ */
+  async criarPedido(dados) {
+    const cliente = limpar(dados.cliente);
+    if (!cliente) throw new ErroRegra('Informe o nome do cliente.');
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const prods = mapa(await s.produtos.todos());
+      const itens = normalizarItens(dados.itens, prods);
+      for (const it of itens) if (!prods.get(it.produtoId).ativo) throw new ErroRegra(`${prods.get(it.produtoId).nome} está desativado.`);
+      await exigirDisponivel(s, itens, null, prods);
+      const numero = (cfg.seqPedido || 0) + 1;
+      await cfgPor(s, 'seqPedido', numero);
+      const agora = Relogio.agora();
+      const p = {
+        id: uid(), numero, cliente, clienteNorm: norm(cliente), itens,
+        entregador: limpar(dados.entregador), veiculo: limpar(dados.veiculo), obs: String(dados.obs || '').trim(),
+        criadoEm: agora, atualizadoEm: agora, status: 'aberto',
+        preparo: { pronto: null, separado: null, embalado: null }, enviadoEm: null, canceladoEm: null
+      };
+      await s.pedidos.add(p);
+      await auditar(s, { tipo: 'pedido_criado', pedidoId: p.id, descricao: `Pedido #${numero} criado para ${cliente}`, depois: fotoPedido(p, prods) });
+      return p;
+    });
+  },
+
+  async editarPedido(id, dados, justificativa) {
+    const cliente = limpar(dados.cliente);
+    if (!cliente) throw new ErroRegra('Informe o nome do cliente.');
+    const just = String(justificativa || '').trim();
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const p = await s.pedidos.get(id);
+      if (!p) throw new ErroRegra('Pedido não encontrado.');
+      if (p.status === 'cancelado') throw new ErroRegra('Pedido cancelado não pode ser editado.');
+      const prods = mapa(await s.produtos.todos());
+      const itens = normalizarItens(dados.itens, prods);
+      const antes = fotoPedido(p, prods);
+      const novo = Object.assign({}, p, {
+        cliente, clienteNorm: norm(cliente), itens,
+        entregador: limpar(dados.entregador), veiculo: limpar(dados.veiculo), obs: String(dados.obs || '').trim()
+      });
+      const depois = fotoPedido(novo, prods);
+      if (JSON.stringify(antes) === JSON.stringify(depois)) throw new ErroRegra('Nenhuma alteração para salvar.');
+      for (const it of itens) {
+        if (it.qtd > qtdItem(p.itens, it.produtoId) && !prods.get(it.produtoId).ativo) throw new ErroRegra(`${prods.get(it.produtoId).nome} está desativado e não pode ser incluído ou aumentado.`);
+      }
+      const agora = Relogio.agora();
+      novo.atualizadoEm = agora;
+      if (p.status === 'aberto') {
+        const aumentos = itens.filter(it => it.qtd > qtdItem(p.itens, it.produtoId));
+        await exigirDisponivel(s, aumentos, p.id, prods);
+        await s.pedidos.put(novo);
+        await auditar(s, { tipo: 'pedido_editado', pedidoId: id, descricao: `Pedido #${p.numero} editado antes do envio`, antes, depois, justificativa: just || null, efeito: 'Sem efeito no saldo (altera somente a reserva)' });
+        return novo;
+      }
+      /* pedido já enviado */
+      if (!just) throw new ErroRegra('Informe a justificativa: o pedido já foi enviado e a alteração fica registrada no histórico.');
+      checarBloqueio(cfg);
+      const ids = new Set([...p.itens.map(i => i.produtoId), ...itens.map(i => i.produtoId)]);
+      const abertos = await s.pedidos.porIndice('status', 'aberto');
+      const res = somaReservas(abertos, null);
+      const deltas = [], faltas = [];
+      for (const pid of ids) {
+        const delta = qtdItem(itens, pid) - qtdItem(p.itens, pid); // >0: sai mais do estoque
+        if (!delta) continue;
+        if (delta > 0) {
+          const saldo = await saldoProduto(s, pid);
+          const disp = Math.min(saldo, saldo - (res.get(pid) || 0));
+          if (delta > disp) faltas.push({ produtoId: pid, nome: prods.get(pid).nome, pedido: delta, disponivel: disp, falta: delta - Math.max(0, disp) });
+        }
+        deltas.push({ produtoId: pid, delta });
+      }
+      if (faltas.length) throw new ErroRegra(msgFaltas(faltas), { faltas });
+      const edicaoId = uid();
+      const efeito = deltas.length
+        ? deltas.map(x => `${prods.get(x.produtoId).nome} ${Q.sinal(-x.delta)}`).join(', ')
+        : 'Sem efeito no saldo';
+      for (const x of deltas) {
+        await s.movimentos.add({
+          chave: `edicao:${edicaoId}:${x.produtoId}`, tipo: 'ajuste_edicao', produtoId: x.produtoId, qtd: -x.delta,
+          pedidoId: id, em: agora, edicaoId, justificativa: just, obs: `Edição do pedido #${p.numero} (${p.cliente})`
+        });
+      }
+      await s.pedidos.put(novo);
+      await auditar(s, { tipo: 'pedido_editado', pedidoId: id, edicaoId, descricao: `Pedido #${p.numero} editado após o envio`, antes, depois, justificativa: just, efeito });
+      return novo;
+    });
+  },
+
+  async marcarPreparo(id, etapa, marcado) {
+    if (!ETAPAS.includes(etapa)) throw new ErroRegra('Etapa inválida.');
+    return DB.tx(['pedidos', 'auditoria'], 'readwrite', async s => {
+      const p = await s.pedidos.get(id);
+      if (!p) throw new ErroRegra('Pedido não encontrado.');
+      if (p.status !== 'aberto') throw new ErroRegra('Só é possível alterar a preparação de pedidos não enviados.');
+      if (!!p.preparo[etapa] === !!marcado) return p;
+      const agora = Relogio.agora();
+      p.preparo[etapa] = marcado ? agora : null;
+      p.atualizadoEm = agora;
+      await s.pedidos.put(p);
+      await auditar(s, { tipo: 'pedido_preparo', pedidoId: id, descricao: `Pedido #${p.numero}: ${NOME_ETAPA[etapa]} ${marcado ? 'marcado' : 'desmarcado'}` });
+      return p;
+    });
+  },
+
+  async enviarPedido(id) {
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const p = await s.pedidos.get(id);
+      if (!p) throw new ErroRegra('Pedido não encontrado.');
+      if (p.status === 'enviado') throw new ErroRegra(`O pedido #${p.numero} já foi enviado em ${D.dataHora(p.enviadoEm)}.`);
+      if (p.status === 'cancelado') throw new ErroRegra('Pedido cancelado não pode ser enviado.');
+      checarBloqueio(cfg);
+      const prods = mapa(await s.produtos.todos());
+      await exigirDisponivel(s, p.itens, p.id, prods);
+      const agora = Relogio.agora();
+      for (const it of p.itens) {
+        const saldo = await saldoProduto(s, it.produtoId);
+        if (saldo - it.qtd < 0) throw new ErroRegra(msgFaltas([{ nome: prods.get(it.produtoId).nome, pedido: it.qtd, disponivel: saldo, falta: it.qtd - saldo }]));
+        await s.movimentos.add({
+          chave: `saida:${p.id}:${it.produtoId}`, tipo: 'saida', produtoId: it.produtoId, qtd: -it.qtd,
+          pedidoId: p.id, em: agora, obs: `Pedido #${p.numero} (${p.cliente})`
+        });
+      }
+      p.status = 'enviado'; p.enviadoEm = agora; p.atualizadoEm = agora;
+      await s.pedidos.put(p);
+      await auditar(s, { tipo: 'pedido_enviado', pedidoId: id, descricao: `Pedido #${p.numero} enviado (${p.cliente})`, efeito: p.itens.map(i => `${prods.get(i.produtoId).nome} ${Q.sinal(-i.qtd)}`).join(', ') });
+      return p;
+    });
+  },
+
+  async cancelarPedido(id, justificativa) {
+    const just = String(justificativa || '').trim();
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const p = await s.pedidos.get(id);
+      if (!p) throw new ErroRegra('Pedido não encontrado.');
+      if (p.status === 'cancelado') throw new ErroRegra('Este pedido já está cancelado.');
+      const prods = mapa(await s.produtos.todos());
+      const agora = Relogio.agora();
+      if (p.status === 'aberto') {
+        p.status = 'cancelado'; p.canceladoEm = agora; p.atualizadoEm = agora; p.justificativaCancelamento = just || null;
+        await s.pedidos.put(p);
+        await auditar(s, { tipo: 'pedido_cancelado', pedidoId: id, descricao: `Pedido #${p.numero} cancelado antes do envio`, justificativa: just || null, efeito: 'Reserva liberada, sem efeito no saldo' });
+        return p;
+      }
+      if (!just) throw new ErroRegra('Informe a justificativa: o pedido já foi enviado e o cancelamento devolve os produtos ao estoque.');
+      checarBloqueio(cfg);
+      const movs = await s.movimentos.porIndice('pedidoId', id);
+      const liquido = somaMovs(movs);
+      const dev = [];
+      for (const [pid, q] of liquido) {
+        if (q < 0) {
+          await s.movimentos.add({
+            chave: `devolucao:${p.id}:${pid}`, tipo: 'devolucao', produtoId: pid, qtd: -q, pedidoId: p.id, em: agora,
+            justificativa: just, obs: `Cancelamento do pedido #${p.numero} (${p.cliente})`
+          });
+          dev.push(`${prods.get(pid).nome} ${Q.sinal(-q)}`);
+        }
+      }
+      p.status = 'cancelado'; p.canceladoEm = agora; p.atualizadoEm = agora; p.justificativaCancelamento = just;
+      await s.pedidos.put(p);
+      await auditar(s, { tipo: 'pedido_cancelado', pedidoId: id, descricao: `Pedido #${p.numero} cancelado após o envio`, justificativa: just, efeito: dev.length ? 'Devolução: ' + dev.join(', ') : 'Sem quantidades a devolver' });
+      return p;
+    });
+  },
+
+  /* ------------------------------ Entradas ------------------------------ */
+  async registrarEntrada({ produtoId, qtd, obs }) {
+    if (!Number.isInteger(qtd) || qtd <= 0) throw new ErroRegra('Informe uma quantidade maior que zero, em passos de 0,5.');
+    return DB.tx(['produtos', 'movimentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      checarBloqueio(cfg);
+      const p = await s.produtos.get(produtoId);
+      if (!p) throw new ErroRegra('Escolha o produto.');
+      if (!p.ativo) throw new ErroRegra(`${p.nome} está desativado.`);
+      const id = uid();
+      const m = { chave: `entrada:${id}`, tipo: 'entrada', produtoId, qtd, em: Relogio.agora(), obs: String(obs || '').trim() };
+      m.seq = await s.movimentos.add(m);
+      await auditar(s, { tipo: 'entrada', produtoId, descricao: `Entrada de ${Q.fmt(qtd)} ${p.unidade} de ${p.nome}`, efeito: `${p.nome} ${Q.sinal(qtd)}` });
+      return m;
+    });
+  },
+
+  /* -------------------------- Fechamento e abertura -------------------------- */
+  async iniciarFechamento() {
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'fechamentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      if (cfg.rascunhoId) throw new ErroRegra('Já existe uma contagem em andamento.');
+      if (cfg.aberturaPendenteId) throw new ErroRegra('Confirme o estoque inicial (Abertura) do período anterior antes de iniciar um novo fechamento.');
+      const prods = (await s.produtos.todos()).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+      const movs = await s.movimentos.todos();
+      const saldos = somaMovs(movs);
+      const itens = prods.filter(p => p.ativo || (saldos.get(p.id) || 0) !== 0).map(p => ({
+        produtoId: p.id, nome: p.nome, unidade: p.unidade, calculado: saldos.get(p.id) || 0, fisico: null, justificativa: ''
+      }));
+      if (!itens.length) throw new ErroRegra('Não há produtos ativos para conferir.');
+      const f = { id: uid(), status: 'rascunho', iniciadoEm: Relogio.agora(), seqInicio: movs.reduce((a, m) => Math.max(a, m.seq), 0), itens };
+      await s.fechamentos.add(f);
+      await cfgPor(s, 'rascunhoId', f.id);
+      await auditar(s, { tipo: 'fechamento_iniciado', fechamentoId: f.id, descricao: 'Contagem de fechamento iniciada' });
+      return f;
+    });
+  },
+
+  async salvarContagem(fechamentoId, produtoId, { fisico, justificativa }) {
+    if (fisico !== null && fisico !== undefined && (!Number.isInteger(fisico) || fisico < 0)) throw new ErroRegra('Contagem inválida: use números a partir de 0, em passos de 0,5.');
+    return DB.tx(['fechamentos', 'config'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const f = await s.fechamentos.get(fechamentoId);
+      if (!f || f.status !== 'rascunho' || cfg.rascunhoId !== fechamentoId) throw new ErroRegra('Esta contagem não está mais em andamento.');
+      const it = f.itens.find(i => i.produtoId === produtoId);
+      if (!it) throw new ErroRegra('Produto fora desta contagem.');
+      if (fisico !== undefined) it.fisico = fisico;
+      if (justificativa !== undefined) it.justificativa = String(justificativa || '');
+      f.atualizadoEm = Relogio.agora();
+      await s.fechamentos.put(f);
+      return f;
+    });
+  },
+
+  pendenciasFechamento(f) {
+    const semContagem = f.itens.filter(i => i.fisico === null || i.fisico === undefined);
+    const semJust = f.itens.filter(i => i.fisico !== null && i.fisico !== undefined && i.fisico !== i.calculado && !String(i.justificativa || '').trim());
+    return { semContagem, semJust, ok: !semContagem.length && !semJust.length };
+  },
+
+  async descartarFechamento(fechamentoId) {
+    return DB.tx(['fechamentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const f = await s.fechamentos.get(fechamentoId);
+      if (!f || f.status !== 'rascunho') throw new ErroRegra('Esta contagem não está mais em andamento.');
+      await s.fechamentos.del(fechamentoId);
+      if (cfg.rascunhoId === fechamentoId) await cfgPor(s, 'rascunhoId', null);
+      await auditar(s, { tipo: 'fechamento_descartado', fechamentoId, descricao: 'Contagem de fechamento descartada sem concluir' });
+      return true;
+    });
+  },
+
+  async concluirFechamento(fechamentoId) {
+    return DB.tx(['produtos', 'pedidos', 'movimentos', 'fechamentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      const f = await s.fechamentos.get(fechamentoId);
+      if (!f || f.status !== 'rascunho' || cfg.rascunhoId !== fechamentoId) throw new ErroRegra('Esta contagem não está mais em andamento.');
+      const pend = Core.pendenciasFechamento(f);
+      if (!pend.ok) {
+        const partes = [];
+        if (pend.semContagem.length) partes.push('falta a contagem física de ' + pend.semContagem.map(i => i.nome).join(', '));
+        if (pend.semJust.length) partes.push('falta justificar a diferença de ' + pend.semJust.map(i => i.nome).join(', '));
+        throw new ErroRegra('Não é possível concluir: ' + partes.join('; ') + '.', pend);
+      }
+      const saldos = somaMovs(await s.movimentos.todos());
+      for (const it of f.itens) {
+        if ((saldos.get(it.produtoId) || 0) !== it.calculado) throw new ErroRegra(`O saldo de ${it.nome} mudou desde o início da contagem. Descarte esta contagem e inicie outra.`);
+      }
+      const agora = Relogio.agora();
+      const numero = (cfg.seqFechamento || 0) + 1;
+      const divergencias = [];
+      for (const it of f.itens) {
+        const dif = it.fisico - it.calculado;
+        if (!dif) continue;
+        await s.movimentos.add({
+          chave: `fechamento:${f.id}:${it.produtoId}`, tipo: 'ajuste_fechamento', produtoId: it.produtoId, qtd: dif,
+          fechamentoId: f.id, em: agora, justificativa: it.justificativa.trim(),
+          saldoAnterior: it.calculado, fisico: it.fisico, diferenca: dif, obs: `Fechamento #${numero}`
+        });
+        divergencias.push({ produtoId: it.produtoId, nome: it.nome, calculado: it.calculado, fisico: it.fisico, diferenca: dif, justificativa: it.justificativa.trim() });
+      }
+      const movs = await s.movimentos.todos();
+      const abertos = await s.pedidos.porIndice('status', 'aberto');
+      f.status = 'concluido'; f.numero = numero; f.concluidoEm = agora;
+      f.seqFim = movs.reduce((a, m) => Math.max(a, m.seq), 0);
+      f.saldosFinais = {};
+      for (const it of f.itens) f.saldosFinais[it.produtoId] = it.fisico;
+      f.divergencias = divergencias;
+      f.pedidosAbertos = abertos.length;
+      f.abertura = { confirmadaEm: null, correcoes: [] };
+      await s.fechamentos.put(f);
+      await cfgPor(s, 'rascunhoId', null);
+      await cfgPor(s, 'seqFechamento', numero);
+      await cfgPor(s, 'ultimoFechamentoId', f.id);
+      await cfgPor(s, 'ultimoFechamentoEm', agora);
+      await cfgPor(s, 'aberturaPendenteId', f.id);
+      await auditar(s, {
+        tipo: 'fechamento_concluido', fechamentoId: f.id, descricao: `Fechamento #${numero} concluído`,
+        efeito: divergencias.length ? 'Ajustes: ' + divergencias.map(x => `${x.nome} ${Q.sinal(x.diferenca)}`).join(', ') : 'Sem divergências'
+      });
+      return f;
+    });
+  },
+
+  async confirmarAbertura(fechamentoId) {
+    return DB.tx(['fechamentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      if (cfg.aberturaPendenteId !== fechamentoId) throw new ErroRegra('Não há abertura pendente para este fechamento.');
+      const f = await s.fechamentos.get(fechamentoId);
+      f.abertura.confirmadaEm = Relogio.agora();
+      await s.fechamentos.put(f);
+      await cfgPor(s, 'aberturaPendenteId', null);
+      await auditar(s, { tipo: 'abertura_confirmada', fechamentoId, descricao: `Estoque inicial confirmado (após o fechamento #${f.numero})` });
+      return f;
+    });
+  },
+
+  async corrigirAbertura(fechamentoId, produtoId, novoInicial, justificativa) {
+    const just = String(justificativa || '').trim();
+    if (!just) throw new ErroRegra('Informe a justificativa da correção.');
+    if (!Number.isInteger(novoInicial) || novoInicial < 0) throw new ErroRegra('Informe o estoque inicial correto (a partir de 0, em passos de 0,5).');
+    return DB.tx(['produtos', 'movimentos', 'fechamentos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      if (cfg.rascunhoId) throw new ErroRegra('Há uma contagem de fechamento em andamento. Conclua ou descarte antes de corrigir a abertura.');
+      if (cfg.ultimoFechamentoId !== fechamentoId) throw new ErroRegra('Só é possível corrigir a abertura do período atual.');
+      const f = await s.fechamentos.get(fechamentoId);
+      const prod = await s.produtos.get(produtoId);
+      if (!f || !prod) throw new ErroRegra('Registro não encontrado.');
+      const atual = Core.inicialAtual(f, produtoId);
+      const delta = novoInicial - atual;
+      if (!delta) throw new ErroRegra('O valor informado é igual ao estoque inicial atual.');
+      const saldo = await saldoProduto(s, produtoId);
+      if (saldo + delta < 0) throw new ErroRegra(`A correção deixaria ${prod.nome} com saldo negativo (saldo atual ${Q.fmt(saldo)}).`);
+      const agora = Relogio.agora();
+      const cid = uid();
+      await s.movimentos.add({
+        chave: `abertura:${cid}:${produtoId}`, tipo: 'correcao_abertura', produtoId, qtd: delta, fechamentoId, correcaoId: cid,
+        em: agora, justificativa: just, obs: `Correção do estoque inicial após o fechamento #${f.numero}`
+      });
+      f.abertura.correcoes.push({ id: cid, produtoId, nome: prod.nome, de: atual, para: novoInicial, delta, justificativa: just, em: agora });
+      await s.fechamentos.put(f);
+      await auditar(s, {
+        tipo: 'abertura_corrigida', fechamentoId, produtoId, descricao: `Estoque inicial de ${prod.nome} corrigido de ${Q.fmt(atual)} para ${Q.fmt(novoInicial)}`,
+        justificativa: just, efeito: `${prod.nome} ${Q.sinal(delta)}`
+      });
+      return f;
+    });
+  },
+
+  inicialAtual(f, produtoId) {
+    const base = (f.saldosFinais && f.saldosFinais[produtoId]) || 0;
+    return base + f.abertura.correcoes.filter(c => c.produtoId === produtoId).reduce((a, c) => a + c.delta, 0);
+  },
+
+  /* ------------------------------ Backup ------------------------------ */
+  async gerarBackup() {
+    const d = await this.lerTudo();
+    const dados = {};
+    for (const n of STORES) dados[n] = d[n];
+    const texto = JSON.stringify(dados);
+    const agora = Relogio.agora();
+    const obj = {
+      app: APP_ID, versaoApp: APP_VERSAO, schema: SCHEMA, geradoEm: agora, geradoEmTexto: D.dataHora(agora),
+      contagens: Object.fromEntries(STORES.map(n => [n, dados[n].length])), verificacao: verificacao(texto), dados
+    };
+    await DB.tx(['config', 'auditoria'], 'readwrite', async s => {
+      await cfgPor(s, 'ultimoBackupEm', agora);
+      await auditar(s, { tipo: 'backup_exportado', descricao: 'Backup completo gerado' });
+    });
+    return obj;
+  },
+
+  validarBackup(entrada) {
+    const erros = [];
+    let obj = entrada;
+    if (typeof entrada === 'string') {
+      try { obj = JSON.parse(entrada); } catch (e) { return { ok: false, erros: ['O arquivo não é um JSON válido (pode estar incompleto ou corrompido).'] }; }
+    }
+    if (!obj || typeof obj !== 'object') return { ok: false, erros: ['Arquivo vazio ou inválido.'] };
+    if (obj.app !== APP_ID) return { ok: false, erros: ['Este arquivo não é um backup deste sistema.'] };
+    if (typeof obj.schema !== 'number' || obj.schema > SCHEMA) erros.push('O backup foi gerado por uma versão mais nova do sistema.');
+    const d = obj.dados;
+    if (!d || typeof d !== 'object') return { ok: false, erros: ['O backup não contém dados.'] };
+    for (const n of STORES) if (!Array.isArray(d[n])) erros.push(`Parte "${n}" ausente ou inválida.`);
+    if (erros.length) return { ok: false, erros };
+    if (obj.verificacao !== verificacao(JSON.stringify(d))) erros.push('O código de verificação não confere: o arquivo foi alterado ou está corrompido.');
+    if (obj.contagens) for (const n of STORES) if (obj.contagens[n] !== d[n].length) erros.push(`Quantidade de registros em "${n}" não confere.`);
+    const ids = (arr, campo, nome) => {
+      const vistos = new Set();
+      for (const r of arr) {
+        if (!r || r[campo] === undefined || r[campo] === null) { erros.push(`Registro sem identificador em ${nome}.`); return; }
+        if (vistos.has(r[campo])) { erros.push(`Identificador repetido em ${nome}.`); return; }
+        vistos.add(r[campo]);
+      }
+    };
+    ids(d.produtos, 'id', 'produtos'); ids(d.pedidos, 'id', 'pedidos'); ids(d.movimentos, 'seq', 'movimentações');
+    ids(d.fechamentos, 'id', 'fechamentos'); ids(d.auditoria, 'seq', 'alterações'); ids(d.config, 'chave', 'configurações');
+    for (const p of d.produtos) if (typeof p.nome !== 'string') { erros.push('Produto sem nome.'); break; }
+    for (const p of d.pedidos) if (!Array.isArray(p.itens) || typeof p.cliente !== 'string' || !['aberto', 'enviado', 'cancelado'].includes(p.status) || !p.preparo) { erros.push('Pedido com estrutura inválida.'); break; }
+    for (const f of d.fechamentos) if (!Array.isArray(f.itens) || (f.status === 'concluido' && (!f.saldosFinais || !f.abertura))) { erros.push('Fechamento com estrutura inválida.'); break; }
+    if (!erros.length) {
+      const cfg = {}; for (const r of d.config) cfg[r.chave] = r.valor;
+      const prob = verificarIntegridade(Object.assign({}, d, { cfg }));
+      for (const x of prob) erros.push('Integridade: ' + x);
+    }
+    const geradoEm = typeof obj.geradoEm === 'number' ? obj.geradoEm : null;
+    return {
+      ok: !erros.length, erros, obj,
+      resumo: { geradoEm, produtos: d.produtos.length, pedidos: d.pedidos.length, movimentos: d.movimentos.length, fechamentos: d.fechamentos.length }
+    };
+  },
+
+  async restaurarBackup(entrada) {
+    const v = this.validarBackup(entrada);
+    if (!v.ok) throw new ErroRegra('Backup recusado: ' + v.erros.join(' '), v);
+    const d = v.obj.dados;
+    await DB.tx(STORES, 'readwrite', async s => {
+      for (const n of STORES) await s[n].limpar();
+      for (const n of STORES) for (const r of d[n]) await s[n].put(r);
+      await auditar(s, { tipo: 'backup_restaurado', descricao: `Dados substituídos pelo backup de ${v.resumo.geradoEm ? D.dataHora(v.resumo.geradoEm) : 'data desconhecida'}` });
+    });
+    return v.resumo;
+  },
+
+  verificarIntegridade: d => verificarIntegridade(d)
+};
+
+/* ----------------------------- Integridade ----------------------------- */
+function verificarIntegridade(d) {
+  const P = [];
+  const add = m => { if (!P.includes(m)) P.push(m); };
+  const prods = new Map(d.produtos.map(p => [p.id, p]));
+  const peds = new Map(d.pedidos.map(p => [p.id, p]));
+  const nome = id => (prods.get(id) || {}).nome || 'produto desconhecido';
+  const movs = [...d.movimentos].sort((a, b) => a.seq - b.seq);
+  const chaves = new Set(), seqs = new Set(), saidas = new Set();
+  const saldo = new Map();
+  const fechs = d.fechamentos.filter(f => f.status === 'concluido').sort((a, b) => a.seqFim - b.seqFim);
+  const fotos = new Map(); let fi = 0;
+  const fotografar = limite => {
+    while (fi < fechs.length && fechs[fi].seqFim <= limite) { fotos.set(fechs[fi].id, new Map(saldo)); fi++; }
+  };
+  fotografar(0);
+  for (let k = 0; k < movs.length; k++) {
+    const m = movs[k];
+    const ref = `movimentação ${m.seq}`;
+    if (!Number.isInteger(m.seq)) add(`Sequência inválida na ${ref}.`);
+    if (seqs.has(m.seq)) add(`Movimentação repetida (sequência ${m.seq}).`);
+    seqs.add(m.seq);
+    if (!TIPOS_MOV.includes(m.tipo)) add(`Tipo desconhecido na ${ref}.`);
+    if (!prods.has(m.produtoId)) add(`A ${ref} aponta para um produto inexistente.`);
+    if (!Number.isInteger(m.qtd) || m.qtd === 0) add(`Quantidade inválida na ${ref}.`);
+    if (!m.chave) add(`A ${ref} não tem chave de identificação.`);
+    else if (chaves.has(m.chave)) add(`Movimentação duplicada (${m.chave}).`);
+    chaves.add(m.chave);
+    if (m.tipo === 'entrada' && m.qtd <= 0) add(`Entrada com quantidade não positiva na ${ref}.`);
+    if (m.tipo === 'saida' && m.qtd >= 0) add(`Saída com quantidade não negativa na ${ref}.`);
+    if (m.tipo === 'devolucao' && m.qtd <= 0) add(`Devolução com quantidade não positiva na ${ref}.`);
+    if (['saida', 'devolucao', 'ajuste_edicao'].includes(m.tipo) && !peds.has(m.pedidoId)) add(`A ${ref} aponta para um pedido inexistente.`);
+    if (m.tipo === 'saida') {
+      const kk = m.pedidoId + '|' + m.produtoId;
+      if (saidas.has(kk)) add(`Saída duplicada para ${nome(m.produtoId)} no pedido #${(peds.get(m.pedidoId) || {}).numero}.`);
+      saidas.add(kk);
+    }
+    const s = (saldo.get(m.produtoId) || 0) + (Number.isInteger(m.qtd) ? m.qtd : 0);
+    saldo.set(m.produtoId, s);
+    /* movimentos gravados juntos (mesma operação) só são avaliados ao fim do grupo */
+    const prox = movs[k + 1];
+    if (s < 0 && !(prox && prox.em === m.em && prox.produtoId === m.produtoId)) add(`Estoque negativo de ${nome(m.produtoId)} após a ${ref}.`);
+    fotografar(m.seq);
+  }
+  fotografar(Infinity);
+  const liq = new Map();
+  for (const m of movs) {
+    if (!m.pedidoId) continue;
+    if (!liq.has(m.pedidoId)) liq.set(m.pedidoId, new Map());
+    const x = liq.get(m.pedidoId);
+    x.set(m.produtoId, (x.get(m.produtoId) || 0) + m.qtd);
+  }
+  for (const p of d.pedidos) {
+    for (const i of p.itens || []) {
+      if (!prods.has(i.produtoId)) add(`O pedido #${p.numero} tem item de produto inexistente.`);
+      if (!Number.isInteger(i.qtd) || i.qtd <= 0) add(`O pedido #${p.numero} tem quantidade inválida.`);
+    }
+    const x = liq.get(p.id) || new Map();
+    if (p.status === 'aberto' || (p.status === 'cancelado' && !p.enviadoEm)) {
+      if (liq.has(p.id)) add(`O pedido #${p.numero} não foi enviado, mas tem movimentações de estoque.`);
+    } else if (p.status === 'enviado') {
+      const ids = new Set([...x.keys(), ...p.itens.map(i => i.produtoId)]);
+      for (const pid of ids) if ((x.get(pid) || 0) !== -qtdItem(p.itens, pid)) add(`As saídas do pedido #${p.numero} não conferem com os itens (${nome(pid)}).`);
+    } else if (p.status === 'cancelado') {
+      for (const [pid, v] of x) if (v !== 0) add(`A devolução do pedido cancelado #${p.numero} não confere (${nome(pid)}).`);
+    } else add(`O pedido #${p.numero} tem situação inválida.`);
+  }
+  if (d.fechamentos.filter(f => f.status === 'rascunho').length > 1) add('Existe mais de uma contagem de fechamento em andamento.');
+  for (const f of fechs) {
+    const foto = fotos.get(f.id) || new Map();
+    const finais = f.saldosFinais || {};
+    const ids = new Set([...Object.keys(finais), ...[...foto.keys()].filter(k => foto.get(k) !== 0)]);
+    for (const pid of ids) if ((foto.get(pid) || 0) !== (finais[pid] || 0)) add(`O saldo final do fechamento #${f.numero} não confere com as movimentações (${nome(pid)}).`);
+  }
+  const cfg = d.cfg || {};
+  if (cfg.rascunhoId && !d.fechamentos.some(f => f.id === cfg.rascunhoId && f.status === 'rascunho')) add('A configuração aponta para uma contagem que não existe.');
+  return P;
+}
+
+/* ----------------------------- Cálculos para telas e relatórios ----------------------------- */
+const Calc = {
+  prods(d, incluirInativos = true) { return [...d.produtos].filter(p => incluirInativos || p.ativo).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)); },
+  saldos: d => somaMovs(d.movimentos),
+  reservas: (d, exceto) => somaReservas(d.pedidos, exceto),
+  estoque(d) {
+    const s = this.saldos(d), r = this.reservas(d);
+    return this.prods(d).map(p => {
+      const saldo = s.get(p.id) || 0, reservado = r.get(p.id) || 0, disponivel = saldo - reservado;
+      return { p, saldo, reservado, disponivel, baixo: p.ativo && p.minimo !== null && p.minimo !== undefined && disponivel <= p.minimo };
+    });
+  },
+  prepCompleto: p => ETAPAS.every(e => p.preparo[e]),
+  estado(d, agora) {
+    const c = d.cfg, F = id => d.fechamentos.find(f => f.id === id) || null;
+    const ref = c.ultimoFechamentoEm || c.inicioUso || agora;
+    return {
+      rascunho: c.rascunhoId ? F(c.rascunhoId) : null,
+      pendente: c.aberturaPendenteId ? F(c.aberturaPendenteId) : null,
+      ultimo: c.ultimoFechamentoId ? F(c.ultimoFechamentoId) : null,
+      ref, ms: agora - ref, atrasado: agora - ref >= H24
+    };
+  },
+  indicadores(d, agora) {
+    const abertos = d.pedidos.filter(p => p.status === 'aberto');
+    const ini = D.inicioDia(agora);
+    return {
+      andamento: abertos.filter(p => !this.prepCompleto(p)).length,
+      aguardando: abertos.filter(p => this.prepCompleto(p)).length,
+      enviadosHoje: d.pedidos.filter(p => p.status === 'enviado' && p.enviadoEm >= ini).length,
+      abertos: abertos.length
+    };
+  },
+  alertas(d, agora, integridade) {
+    const A = [], e = this.estado(d, agora);
+    if (integridade && integridade.length) A.push({ nivel: 'perigo', titulo: 'Falha na verificação de integridade', texto: integridade[0] + (integridade.length > 1 ? ` (mais ${integridade.length - 1})` : ''), link: '#/dados' });
+    if (e.atrasado) A.push({ nivel: 'perigo', titulo: 'Fechamento atrasado', texto: `${e.ultimo ? 'Último fechamento' : 'Uso iniciado'} há ${D.duracao(e.ms)}.`, link: '#/fechamento' });
+    if (e.pendente) A.push({ nivel: 'alerta', titulo: 'Abertura pendente', texto: 'Confirme o estoque inicial do novo dia para liberar envios e entradas.', link: '#/abertura' });
+    if (e.rascunho) {
+      const pend = Core.pendenciasFechamento(e.rascunho);
+      A.push({ nivel: 'alerta', titulo: 'Contagem em andamento', texto: pend.semJust.length ? `Diferença sem justificativa em ${pend.semJust.map(i => i.nome).join(', ')}.` : 'Envios e entradas ficam bloqueados até concluir ou descartar.', link: '#/fechamento' });
+    }
+    for (const x of this.estoque(d)) {
+      if (x.disponivel < 0) A.push({ nivel: 'perigo', titulo: 'Reservas maiores que o saldo', texto: `${x.p.nome}: saldo ${Q.fmt(x.saldo)}, reservado ${Q.fmt(x.reservado)}. Ajuste os pedidos ou registre entrada.`, link: '#/produto/' + x.p.id });
+      else if (x.baixo) A.push({ nivel: 'alerta', titulo: 'Estoque baixo', texto: `${x.p.nome}: disponível ${Q.fmt(x.disponivel)} (mínimo ${Q.fmt(x.p.minimo)}).`, link: '#/produto/' + x.p.id });
+    }
+    const ab = d.pedidos.filter(p => p.status === 'aberto').length;
+    if (ab) A.push({ nivel: 'info', titulo: 'Pedidos pendentes', texto: `${ab} pedido(s) ainda não enviado(s).`, link: '#/pedidos' });
+    const ub = d.cfg.ultimoBackupEm;
+    const temDados = d.movimentos.length || d.pedidos.length;
+    if (temDados && (!ub || agora - ub > 7 * H24)) A.push({ nivel: 'alerta', titulo: 'Backup recomendado', texto: ub ? `Último backup há ${D.duracao(agora - ub)}.` : 'Nenhum backup gerado ainda.', link: '#/dados' });
+    return A;
+  },
+  fechamentosConcluidos(d) { return d.fechamentos.filter(f => f.status === 'concluido').sort((a, b) => a.numero - b.numero); },
+  /* período = movimentos entre o fechamento anterior e o fechamento informado (ou até agora, se null) */
+  periodo(d, fech) {
+    const lista = this.fechamentosConcluidos(d);
+    const idx = fech ? lista.findIndex(f => f.id === fech.id) : lista.length;
+    const ant = idx > 0 ? lista[idx - 1] : null;
+    const ini = ant ? ant.seqFim : 0, fim = fech ? fech.seqFim : Infinity;
+    const linhas = new Map();
+    const L = pid => {
+      if (!linhas.has(pid)) linhas.set(pid, { produtoId: pid, inicial: 0, entrada: 0, saida: 0, devolucao: 0, ajuste: 0, final: 0 });
+      return linhas.get(pid);
+    };
+    if (ant) {
+      for (const [pid, v] of Object.entries(ant.saldosFinais)) L(pid).inicial += v;
+      for (const c of ant.abertura.correcoes) L(c.produtoId).inicial += c.delta;
+    }
+    for (const m of d.movimentos) {
+      if (m.seq <= ini || m.seq > fim) continue;
+      if (m.tipo === 'correcao_abertura' && ant && m.fechamentoId === ant.id) continue;
+      const l = L(m.produtoId);
+      if (m.tipo === 'entrada') l.entrada += m.qtd;
+      else if (m.tipo === 'saida') l.saida += m.qtd;
+      else if (m.tipo === 'devolucao') l.devolucao += m.qtd;
+      else l.ajuste += m.qtd;
+    }
+    for (const l of linhas.values()) l.final = l.inicial + l.entrada + l.saida + l.devolucao + l.ajuste;
+    return {
+      fech, anterior: ant, inicio: ant ? ant.concluidoEm : (d.cfg.inicioUso || null), fimEm: fech ? fech.concluidoEm : null,
+      linhas: this.prods(d).filter(p => linhas.has(p.id)).map(p => Object.assign({ nome: p.nome }, linhas.get(p.id)))
+    };
+  }
+};
+
+/* ----------------------------- CSV ----------------------------- */
+const CSV = {
+  cel(v) {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  },
+  montar(cab, linhas) { return '\uFEFF' + [cab, ...linhas].map(l => l.map(CSV.cel).join(';')).join('\r\n') + '\r\n'; },
+  pedidos(d) {
+    const prods = mapa(d.produtos);
+    const linhas = [];
+    for (const p of [...d.pedidos].sort((a, b) => a.numero - b.numero)) {
+      for (const i of p.itens) linhas.push([p.numero, p.id, D.dataHora(p.criadoEm), p.cliente, (prods.get(i.produtoId) || {}).nome, Q.fmt(i.qtd), p.status,
+        D.dataHora(p.preparo.pronto), D.dataHora(p.preparo.separado), D.dataHora(p.preparo.embalado), D.dataHora(p.enviadoEm), D.dataHora(p.canceladoEm),
+        p.entregador, p.veiculo, p.obs, p.justificativaCancelamento || '']);
+    }
+    return CSV.montar(['Pedido', 'ID técnico', 'Criado em', 'Cliente', 'Produto', 'Quantidade', 'Situação', 'Pronto em', 'Separado em', 'Embalado em', 'Enviado em', 'Cancelado em', 'Entregador', 'Moto/veículo', 'Observações', 'Justificativa do cancelamento'], linhas);
+  },
+  movimentos(d) {
+    const prods = mapa(d.produtos), peds = mapa(d.pedidos), fechs = mapa(d.fechamentos);
+    const linhas = [...d.movimentos].sort((a, b) => a.seq - b.seq).map(m => [m.seq, D.dataHora(m.em), NOME_TIPO[m.tipo] || m.tipo, (prods.get(m.produtoId) || {}).nome, Q.fmt(m.qtd),
+      m.pedidoId ? '#' + (peds.get(m.pedidoId) || {}).numero : '', m.pedidoId ? (peds.get(m.pedidoId) || {}).cliente : '',
+      m.fechamentoId ? '#' + (fechs.get(m.fechamentoId) || {}).numero : '', m.saldoAnterior !== undefined ? Q.fmt(m.saldoAnterior) : '', m.fisico !== undefined ? Q.fmt(m.fisico) : '', m.justificativa || '', m.obs || '']);
+    return CSV.montar(['Seq', 'Data e hora', 'Tipo', 'Produto', 'Quantidade', 'Pedido', 'Cliente', 'Fechamento', 'Saldo anterior', 'Contagem física', 'Justificativa', 'Observação'], linhas);
+  },
+  fechamentos(d) {
+    const linhas = [];
+    for (const f of Calc.fechamentosConcluidos(d)) {
+      const per = Calc.periodo(d, f);
+      for (const it of f.itens) {
+        const l = per.linhas.find(x => x.produtoId === it.produtoId) || { inicial: 0 };
+        const corr = f.abertura.correcoes.filter(c => c.produtoId === it.produtoId).reduce((a, c) => a + c.delta, 0);
+        linhas.push([f.numero, D.dataHora(f.iniciadoEm), D.dataHora(f.concluidoEm), it.nome, Q.fmt(l.inicial), Q.fmt(it.calculado), Q.fmt(it.fisico), Q.fmt(it.fisico - it.calculado), it.justificativa || '', Q.fmt(it.fisico), D.dataHora(f.abertura.confirmadaEm), corr ? Q.sinal(corr) : '']);
+      }
+    }
+    return CSV.montar(['Fechamento', 'Iniciado em', 'Concluído em', 'Produto', 'Estoque inicial do período', 'Saldo calculado', 'Contagem física', 'Diferença', 'Justificativa', 'Saldo final', 'Abertura confirmada em', 'Correções na abertura'], linhas);
+  },
+  auditoria(d) {
+    const peds = mapa(d.pedidos);
+    const fmtObj = o => o ? Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined).map(([k, v]) => `${k}: ${v}`).join(' | ') : '';
+    const linhas = [...d.auditoria].sort((a, b) => a.seq - b.seq).map(a => [a.seq, D.dataHora(a.em), a.tipo, a.descricao, a.pedidoId ? '#' + (peds.get(a.pedidoId) || {}).numero : '', a.justificativa || '', fmtObj(a.antes), fmtObj(a.depois), a.efeito || '']);
+    return CSV.montar(['Seq', 'Data e hora', 'Tipo', 'Descrição', 'Pedido', 'Justificativa', 'Antes', 'Depois', 'Efeito no estoque'], linhas);
+  },
+  estoque(d) {
+    const linhas = Calc.estoque(d).map(x => [x.p.nome, x.p.unidade, x.p.ativo ? 'Ativo' : 'Desativado', Q.fmt(x.saldo), Q.fmt(x.reservado), Q.fmt(x.disponivel), x.p.minimo === null ? '' : Q.fmt(x.p.minimo)]);
+    return CSV.montar(['Produto', 'Unidade', 'Situação', 'Saldo', 'Reservado', 'Disponível', 'Mínimo'], linhas);
+  }
+};
+
+/* ===================== Interface ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let DADOS = null, INTEG = [];
+const F = {
+  pedidos: { busca: '', status: 'abertos', produto: '', entregador: '', periodo: 'todos' },
+  hist: { de: null, ate: null, agrupar: 'dia', statusPed: 'todos', tipoMov: 'todos', busca: '', cmpA: 'atual', cmpB: '' },
+  entradaProduto: ''
+};
+const agora = () => Relogio.agora();
+const prodMap = () => new Map(DADOS.produtos.map(p => [p.id, p]));
+const nomeProd = id => (prodMap().get(id) || {}).nome || 'Produto removido';
+const un = id => (prodMap().get(id) || {}).unidade || '';
+
+async function recarregar() {
+  DADOS = await Core.lerTudo();
+  INTEG = Core.verificarIntegridade(DADOS);
+}
+
+/* ---------- utilitários de tela ---------- */
+function aviso(msg, erro) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (erro ? ' erro' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), erro ? 6000 : 2600);
+}
+function folha({ titulo, corpo = '', html = '', botoes }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'ov';
+    ov.innerHTML = `<div class="folha" role="dialog" aria-modal="true"><h3>${esc(titulo)}</h3>${corpo ? `<div class="corpo">${esc(corpo)}</div>` : ''}${html}<div class="pilha">${botoes.map((b, i) => `<button class="btn ${b.classe || ''}" data-i="${i}">${esc(b.rotulo)}</button>`).join('')}</div></div>`;
+    const fechar = v => { ov.remove(); resolve(v); };
+    ov.addEventListener('click', e => {
+      if (e.target === ov) return fechar(null);
+      const b = e.target.closest('button[data-i]');
+      if (!b) return;
+      const def = botoes[+b.dataset.i];
+      const v = def.valor === undefined ? null : (typeof def.valor === 'function' ? def.valor(ov) : def.valor);
+      if (v === false) return; /* validação falhou, mantém aberto */
+      fechar(v);
+    });
+    document.body.appendChild(ov);
+    const foco = $('textarea,input', ov);
+    if (foco) setTimeout(() => foco.focus(), 50);
+  });
+}
+/* confirmação com justificativa: just = null | 'opcional' | 'obrigatoria' */
+function confirmar(titulo, corpo, { ok = 'Confirmar', perigo = false, just = null, rotuloJust = 'Justificativa' } = {}) {
+  const html = just ? `<label class="campo"><span>${esc(rotuloJust)}${just === 'obrigatoria' ? ' (obrigatória)' : ' (opcional)'}</span><textarea id="f-just"></textarea></label>` : '';
+  return folha({
+    titulo, corpo, html, botoes: [
+      { rotulo: ok, classe: 'pri' + (perigo ? ' perigo' : ''), valor: ov => {
+        const t = just ? $('#f-just', ov).value.trim() : '';
+        if (just === 'obrigatoria' && !t) { aviso('Escreva a justificativa para continuar.', true); return false; }
+        return { just: t };
+      } },
+      { rotulo: 'Voltar', valor: null }
+    ]
+  });
+}
+async function acao(fn, { ok, ir } = {}) {
+  try {
+    const r = await fn();
+    if (ok) aviso(typeof ok === 'function' ? ok(r) : ok);
+    if (ir) { const destino = typeof ir === 'function' ? ir(r) : ir; if (location.hash !== destino) { location.hash = destino; return r; } }
+    await rotear();
+    return r;
+  } catch (e) {
+    console.error(e);
+    aviso(e && e.message ? e.message : 'Não foi possível concluir a operação.', true);
+    await rotear();
+    return undefined;
+  }
+}
+function baixar(nome, conteudo, tipo) {
+  const blob = new Blob([conteudo], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function compartilharOuBaixar(nome, conteudo, tipo) {
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (standalone && navigator.canShare && typeof File === 'function') {
+    try {
+      const arq = new File([conteudo], nome, { type: tipo });
+      if (navigator.canShare({ files: [arq] })) { await navigator.share({ files: [arq], title: nome }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  baixar(nome, conteudo, tipo);
+}
+const hojeArq = () => D.chaveDia(agora());
+function stepper(id, valor, { placeholder = '0', ariaLabel = 'Quantidade' } = {}) {
+  return `<div class="stepper" data-step="${id}"><button type="button" data-d="-1" aria-label="Diminuir">−</button><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${esc(placeholder)}" aria-label="${esc(ariaLabel)}" value="${esc(valor)}"><button type="button" data-d="1" aria-label="Aumentar">+</button></div>`;
+}
+/* botões − / + dos campos de quantidade (passo 0,5 = 1 meia-unidade; toque simples soma 1 unidade) */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.stepper button[data-d]');
+  if (!b) return;
+  const inp = $('input', b.parentElement);
+  const atual = Q.parse(inp.value);
+  const base = atual === null ? 0 : atual;
+  const passo = +b.dataset.d * 2;
+  let novo = base + passo;
+  if (novo < 0) novo = 0;
+  inp.value = Q.fmt(novo);
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+});
+function badgePedido(p) {
+  if (p.status === 'cancelado') return '<span class="badge perigo">Cancelado</span>';
+  if (p.status === 'enviado') return '<span class="badge azul">Enviado</span>';
+  const n = ETAPAS.filter(e => p.preparo[e]).length;
+  return n === 3 ? '<span class="badge ok">Aguardando envio</span>' : `<span class="badge alerta">Em preparo ${n}/3</span>`;
+}
+const resumo = itens => itens.map(i => `${nomeProd(i.produtoId)} ${Q.fmt(i.qtd)}`).join(', ');
+function itemPedido(p) {
+  const det = [resumo(p.itens), p.entregador, D.dataHora(p.criadoEm)].filter(Boolean).map(esc).join(' · ');
+  return `<a class="item" href="#/pedido/${esc(p.id)}"><div class="cx"><div class="t1">#${p.numero} ${esc(p.cliente)}</div><div class="t2">${det}</div></div><div class="dir">${badgePedido(p)}</div></a>`;
+}
+const vazio = t => `<div class="vazio">${esc(t)}</div>`;
+const distintos = (arr, campo) => {
+  const m = new Map();
+  for (const x of [...arr].sort((a, b) => b.criadoEm - a.criadoEm)) { const v = (x[campo] || '').trim(); if (v && !m.has(norm(v))) m.set(norm(v), v); }
+  return [...m.values()];
+};
+const datalist = (id, valores) => `<datalist id="${id}">${valores.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+
+/* ---------- moldura ---------- */
+const ICONES = {
+  painel: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
+  pedidos: '<svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>',
+  estoque: '<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>',
+  historico: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  dados: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>'
+};
+function tabbar(aba) {
+  const abas = [['painel', 'Painel'], ['pedidos', 'Pedidos'], ['estoque', 'Estoque'], ['historico', 'Histórico'], ['dados', 'Dados']];
+  return `<nav class="tabbar">${abas.map(([k, n]) => `<a href="#/${k}" class="${k === aba ? 'ativo' : ''}">${ICONES[k]}${n}</a>`).join('')}</nav>`;
+}
+const BANNER = ['Falha na verificação de integridade', 'Fechamento atrasado', 'Abertura pendente', 'Contagem em andamento'];
+function banners() {
+  return Calc.alertas(DADOS, agora(), INTEG).filter(a => BANNER.includes(a.titulo))
+    .map(a => `<a class="banner ${a.nivel === 'perigo' ? '' : 'alerta'}" href="${a.link}"><b>${esc(a.titulo)}</b>${esc(a.texto)}</a>`).join('');
+}
+
+/* ---------- roteador ---------- */
+const ROTAS = [
+  [/^\/painel$/, 'painel', () => telaPainel()],
+  [/^\/pedidos$/, 'pedidos', (m, q) => telaPedidos(q)],
+  [/^\/pedido\/novo$/, 'pedidos', () => telaFormPedido(null)],
+  [/^\/pedido\/([^/]+)\/editar$/, 'pedidos', m => telaFormPedido(m[1])],
+  [/^\/pedido\/([^/]+)$/, 'pedidos', m => telaPedido(m[1])],
+  [/^\/entrada$/, 'estoque', (m, q) => telaEntrada(q)],
+  [/^\/estoque$/, 'estoque', () => telaEstoque()],
+  [/^\/produto\/novo$/, 'estoque', () => telaFormProduto(null)],
+  [/^\/produto\/([^/]+)\/editar$/, 'estoque', m => telaFormProduto(m[1])],
+  [/^\/produto\/([^/]+)$/, 'estoque', m => telaProduto(m[1])],
+  [/^\/fechamento$/, 'painel', () => telaFechamento()],
+  [/^\/abertura$/, 'painel', () => telaAbertura()],
+  [/^\/historico(?:\/(\w+))?$/, 'historico', m => telaHistorico(m[1] || 'pedidos')],
+  [/^\/dados$/, 'dados', () => telaDados()]
+];
+let rotaAtual = '';
+async function rotear() {
+  const h = (location.hash || '#/painel').slice(1);
+  const [caminho, qs] = h.split('?');
+  const q = Object.fromEntries(new URLSearchParams(qs || ''));
+  try { await recarregar(); } catch (e) { fatal('Não foi possível ler os dados locais: ' + e.message); return; }
+  let achou = null;
+  for (const [re, aba, fn] of ROTAS) { const m = caminho.match(re); if (m) { achou = { aba, fn, m }; break; } }
+  if (!achou) { location.hash = '#/painel'; return; }
+  const mudouRota = rotaAtual !== h;
+  rotaAtual = h;
+  const t = achou.fn(achou.m, q);
+  document.title = (t.titulo ? t.titulo + ' · ' : '') + 'Estoque e entregas';
+  const raiz = $('#app');
+  const rolagem = window.scrollY;
+  raiz.innerHTML = `<main>${banners()}${t.html}</main>${tabbar(achou.aba)}`;
+  if (t.bind) t.bind(raiz);
+  window.scrollTo(0, mudouRota ? 0 : rolagem);
+}
+function fatal(msg) {
+  $('#app').innerHTML = `<div class="erro-fatal card"><h2>Não foi possível continuar</h2><p>${esc(msg)}</p><p class="pequeno">Seus dados não foram apagados. Feche outras abas deste sistema e recarregue a página.</p><button class="btn pri" onclick="location.reload()">Recarregar</button></div>`;
+}
+
+/* =============================== PAINEL =============================== */
+function telaPainel() {
+  const n = agora();
+  const ind = Calc.indicadores(DADOS, n);
+  const est = Calc.estado(DADOS, n);
+  const ultimo = est.ultimo ? `Último fechamento #${est.ultimo.numero} há ${D.duracao(est.ms)}` : `Nenhum fechamento ainda · uso iniciado há ${D.duracao(est.ms)}`;
+  const alertas = Calc.alertas(DADOS, n, INTEG).filter(a => !BANNER.includes(a.titulo));
+  const estoque = Calc.estoque(DADOS).filter(x => x.p.ativo);
+  return {
+    titulo: 'Painel',
+    html: `<h1>Painel</h1><div class="sub">${D.data(n)} · ${esc(ultimo)}</div>
+    <div class="grade">
+      <a class="ind" href="#/pedidos?status=andamento"><div class="n">${ind.andamento}</div><div class="r">Em andamento</div></a>
+      <a class="ind" href="#/pedidos?status=aguardando"><div class="n">${ind.aguardando}</div><div class="r">Aguardando envio</div></a>
+      <a class="ind" href="#/pedidos?status=enviados&periodo=hoje"><div class="n">${ind.enviadosHoje}</div><div class="r">Enviados hoje</div></a>
+      <a class="ind" href="#/fechamento"><div class="n" style="font-size:26px;padding:9px 0 5px">${est.ultimo || est.ms ? esc(D.duracao(est.ms)) : '0 min'}</div><div class="r">Desde ${est.ultimo ? 'o último fechamento' : 'o início do uso'}</div></a>
+    </div>
+    <a class="btn pri" href="#/pedido/novo" style="margin:20px 0 12px">Novo pedido</a>
+    <div class="lista linhas-acao">
+      <a class="item" href="#/entrada"><div class="cx">Entrada de estoque</div></a>
+      <a class="item" href="#/pedidos"><div class="cx">Consultar pedidos</div></a>
+      <a class="item" href="#/fechamento"><div class="cx">Fechar dia e conferir estoque</div></a>
+    </div>
+    ${alertas.length ? `<h2>Alertas</h2><div class="lista">${alertas.map(a => `<a class="alerta-l" href="${a.link}"><span class="ponto ${a.nivel}"></span><span><b>${esc(a.titulo)}</b><br><span class="pequeno">${esc(a.texto)}</span></span></a>`).join('')}</div>` : ''}
+    <h2>Estoque</h2>
+    <div class="lista">${estoque.length ? estoque.map(x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${esc(x.p.nome)}</div><div class="t2">Saldo ${Q.fmt(x.saldo)} · Reservado ${Q.fmt(x.reservado)}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">${x.baixo ? '<span class="neg">abaixo do mínimo</span>' : 'disponível'}</div></div></a>`).join('') : vazio('Nenhum produto ativo.')}</div>`
+  };
+}
+
+/* =============================== PEDIDOS =============================== */
+function filtrarPedidos() {
+  const f = F.pedidos, n = agora();
+  const b = norm(f.busca);
+  const lim = { hoje: D.inicioDia(n), '7': D.inicioDia(n) - 6 * H24, '30': D.inicioDia(n) - 29 * H24 }[f.periodo] || 0;
+  return DADOS.pedidos.filter(p => {
+    if (b && !p.clienteNorm.includes(b) && String(p.numero) !== b.replace('#', '')) return false;
+    const st = f.status;
+    if (st === 'abertos' && p.status !== 'aberto') return false;
+    if (st === 'andamento' && !(p.status === 'aberto' && !Calc.prepCompleto(p))) return false;
+    if (st === 'aguardando' && !(p.status === 'aberto' && Calc.prepCompleto(p))) return false;
+    if (st === 'enviados' && p.status !== 'enviado') return false;
+    if (st === 'cancelados' && p.status !== 'cancelado') return false;
+    if (f.produto && !p.itens.some(i => i.produtoId === f.produto)) return false;
+    if (f.entregador && norm(p.entregador) !== norm(f.entregador)) return false;
+    const ref = st === 'enviados' ? (p.enviadoEm || p.criadoEm) : p.criadoEm;
+    if (lim && ref < lim) return false;
+    return true;
+  }).sort((a, b) => b.numero - a.numero);
+}
+function telaPedidos(q) {
+  if (q.status) F.pedidos.status = q.status;
+  if (q.periodo) F.pedidos.periodo = q.periodo;
+  if (q.status && !q.periodo) F.pedidos.periodo = 'todos';
+  const f = F.pedidos;
+  const opt = (v, t, atual) => `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(t)}</option>`;
+  const entregadores = distintos(DADOS.pedidos, 'entregador');
+  return {
+    titulo: 'Pedidos',
+    html: `<h1>Pedidos</h1><div class="sub">${DADOS.pedidos.filter(p => p.status === 'aberto').length} não enviado(s)</div>
+    <a class="btn pri" href="#/pedido/novo" style="margin-bottom:12px">Novo pedido</a>
+    <div class="filtros">
+      <input class="larga" id="fp-busca" type="search" placeholder="Buscar cliente ou número" value="${esc(f.busca)}" autocomplete="off">
+      <select id="fp-status">${opt('abertos', 'Não enviados', f.status)}${opt('andamento', 'Em andamento', f.status)}${opt('aguardando', 'Aguardando envio', f.status)}${opt('enviados', 'Enviados', f.status)}${opt('cancelados', 'Cancelados', f.status)}${opt('todos', 'Todos', f.status)}</select>
+      <select id="fp-periodo">${opt('todos', 'Qualquer data', f.periodo)}${opt('hoje', 'Hoje', f.periodo)}${opt('7', 'Últimos 7 dias', f.periodo)}${opt('30', 'Últimos 30 dias', f.periodo)}</select>
+      <select id="fp-produto">${opt('', 'Todos os produtos', f.produto)}${Calc.prods(DADOS).map(p => opt(p.id, p.nome, f.produto)).join('')}</select>
+      <select id="fp-entregador">${opt('', 'Todos os entregadores', f.entregador)}${entregadores.map(e => opt(e, e, f.entregador)).join('')}</select>
+    </div>
+    <div id="fp-lista"></div>`,
+    bind(r) {
+      const desenhar = () => {
+        const lista = filtrarPedidos();
+        $('#fp-lista', r).innerHTML = `<div class="pequeno" style="margin:0 4px 6px">${lista.length} pedido(s)</div><div class="lista">${lista.length ? lista.slice(0, 300).map(itemPedido).join('') : vazio('Nenhum pedido com estes filtros.')}</div>${lista.length > 300 ? '<p class="pequeno">Mostrando os 300 mais recentes. Use os filtros ou o Histórico para ver o restante.</p>' : ''}`;
+      };
+      $('#fp-busca', r).addEventListener('input', e => { f.busca = e.target.value; desenhar(); });
+      for (const [id, k] of [['fp-status', 'status'], ['fp-periodo', 'periodo'], ['fp-produto', 'produto'], ['fp-entregador', 'entregador']]) {
+        $('#' + id, r).addEventListener('change', e => { f[k] = e.target.value; desenhar(); });
+      }
+      if (location.hash.includes('?')) history.replaceState(null, '', '#/pedidos');
+      rotaAtual = '/pedidos';
+      desenhar();
+    }
+  };
+}
+
+/* ---------- formulário de pedido ---------- */
+function telaFormPedido(id) {
+  const p = id ? DADOS.pedidos.find(x => x.id === id) : null;
+  if (id && !p) return { titulo: 'Pedido', html: vazio('Pedido não encontrado.') };
+  if (p && p.status === 'cancelado') return { titulo: 'Pedido', html: vazio('Pedido cancelado não pode ser editado.') + `<a class="btn" href="#/pedido/${esc(p.id)}">Voltar</a>` };
+  const enviado = p && p.status === 'enviado';
+  const est = new Map(Calc.estoque(DADOS).map(x => [x.p.id, x]));
+  const usados = new Set(p ? p.itens.map(i => i.produtoId) : []);
+  const opcoes = Calc.prods(DADOS).filter(x => x.ativo || usados.has(x.id));
+  const itensIni = p ? p.itens.map(i => ({ produtoId: i.produtoId, qtd: Q.fmt(i.qtd) })) : [{ produtoId: '', qtd: '' }];
+  const reservaPropria = pid => p && p.status === 'aberto' ? (p.itens.find(i => i.produtoId === pid) || { qtd: 0 }).qtd : 0;
+  const linha = (it, k) => `<div class="linha-item" data-k="${k}"><select class="it-prod" aria-label="Produto"><option value="">Escolha o produto</option>${opcoes.map(o => `<option value="${esc(o.id)}" ${o.id === it.produtoId ? 'selected' : ''}>${esc(o.nome)}${o.ativo ? '' : ' (desativado)'}</option>`).join('')}</select>${stepper('q' + k, it.qtd)}<button type="button" class="x" aria-label="Remover produto">×</button></div><div class="dica pequeno"></div>`;
+  let seq = itensIni.length;
+  return {
+    titulo: p ? `Editar pedido #${p.numero}` : 'Novo pedido',
+    html: `<h1>${p ? `Editar #${p.numero}` : 'Novo pedido'}</h1><div class="sub">${p ? `Criado em ${D.dataHora(p.criadoEm)}${enviado ? ' · já enviado: a alteração exige justificativa e ajusta o estoque' : ''}` : `${D.dataHora(agora())} (registrado automaticamente)`}</div>
+    <div class="card">
+      <label class="campo"><span>Cliente</span><input id="fp-cliente" list="dl-clientes" autocomplete="off" value="${esc(p ? p.cliente : '')}" placeholder="Nome do cliente"></label>
+      ${datalist('dl-clientes', distintos(DADOS.pedidos, 'cliente'))}
+    </div>
+    <div class="card"><div class="campo"><span>Produtos e quantidades</span></div><div id="fp-itens">${itensIni.map(linha).join('')}</div>
+      <button type="button" class="btn peq" id="fp-add">+ Adicionar produto</button></div>
+    <div class="card">
+      <label class="campo"><span>Entregador</span><input id="fp-entregador-in" list="dl-entregadores" autocomplete="off" value="${esc(p ? p.entregador : '')}" placeholder="Opcional"></label>
+      ${datalist('dl-entregadores', distintos(DADOS.pedidos, 'entregador'))}
+      <label class="campo"><span>Moto ou veículo</span><input id="fp-veiculo" list="dl-veiculos" autocomplete="off" value="${esc(p ? p.veiculo : '')}" placeholder="Opcional"></label>
+      ${datalist('dl-veiculos', distintos(DADOS.pedidos, 'veiculo'))}
+      <label class="campo" style="margin:0"><span>Observações</span><textarea id="fp-obs" placeholder="Opcional">${esc(p ? p.obs : '')}</textarea></label>
+    </div>
+    <div class="pilha"><button class="btn pri" id="fp-salvar">${p ? 'Salvar alterações' : 'Salvar pedido'}</button><a class="btn" href="${p ? '#/pedido/' + esc(p.id) : '#/pedidos'}">Cancelar</a></div>`,
+    bind(r) {
+      const cont = $('#fp-itens', r);
+      const dicas = () => {
+        const linhas = $$('.linha-item', cont);
+        const somas = new Map();
+        for (const l of linhas) { const pid = $('.it-prod', l).value, q = Q.parse($('input', l).value); if (pid && q) somas.set(pid, (somas.get(pid) || 0) + q); }
+        for (const l of linhas) {
+          const pid = $('.it-prod', l).value, d = l.nextElementSibling;
+          if (!pid) { d.textContent = ''; continue; }
+          const x = est.get(pid);
+          const disp = x.disponivel + reservaPropria(pid);
+          const pedido = somas.get(pid) || 0;
+          const falta = !enviado && pedido > disp;
+          d.innerHTML = `Disponível: ${Q.fmt(disp)} ${esc(x.p.unidade)}${falta ? ` · <span class="neg">faltam ${Q.fmt(pedido - disp)}</span>` : ''}`;
+        }
+      };
+      cont.addEventListener('input', dicas);
+      cont.addEventListener('change', dicas);
+      cont.addEventListener('click', e => {
+        const x = e.target.closest('.x');
+        if (!x) return;
+        const l = x.closest('.linha-item');
+        if ($$('.linha-item', cont).length === 1) { $('.it-prod', l).value = ''; $('input', l).value = ''; dicas(); return; }
+        l.nextElementSibling.remove(); l.remove(); dicas();
+      });
+      $('#fp-add', r).addEventListener('click', () => { cont.insertAdjacentHTML('beforeend', linha({ produtoId: '', qtd: '' }, seq++)); dicas(); });
+      dicas();
+      $('#fp-salvar', r).addEventListener('click', async () => {
+        const itens = [];
+        for (const l of $$('.linha-item', cont)) {
+          const pid = $('.it-prod', l).value, txt = $('input', l).value.trim();
+          if (!pid && !txt) continue;
+          if (!pid) return aviso('Escolha o produto em todas as linhas com quantidade.', true);
+          const q = Q.parse(txt);
+          if (!q) return aviso(`Quantidade inválida para ${nomeProd(pid)}. Use números maiores que zero, em passos de 0,5.`, true);
+          itens.push({ produtoId: pid, qtd: q });
+        }
+        const dados = { cliente: $('#fp-cliente', r).value, itens, entregador: $('#fp-entregador-in', r).value, veiculo: $('#fp-veiculo', r).value, obs: $('#fp-obs', r).value };
+        if (!p) return acao(() => Core.criarPedido(dados), { ok: x => `Pedido #${x.numero} salvo`, ir: x => '#/pedido/' + x.id });
+        let just = '';
+        if (enviado) {
+          const c = await confirmar(`Alterar pedido #${p.numero} já enviado`, 'A diferença de quantidades entra ou sai do estoque como ajuste, e o histórico guarda o antes e o depois.', { ok: 'Salvar alteração', just: 'obrigatoria', rotuloJust: 'Motivo da alteração' });
+          if (!c) return;
+          just = c.just;
+        }
+        return acao(() => Core.editarPedido(p.id, dados, just), { ok: 'Pedido atualizado', ir: '#/pedido/' + p.id });
+      });
+    }
+  };
+}
+
+/* ---------- detalhe do pedido ---------- */
+function historicoAuditoria(lista) {
+  if (!lista.length) return vazio('Sem registros.');
+  const ROT = { cliente: 'Cliente', itens: 'Itens', entregador: 'Entregador', veiculo: 'Veículo', obs: 'Observações', nome: 'Nome', unidade: 'Unidade', minimo: 'Mínimo' };
+  return lista.map(a => {
+    let dif = '';
+    if (a.antes && a.depois) {
+      dif = Object.keys(ROT).filter(k => k in a.antes || k in a.depois).filter(k => (a.antes[k] || '') !== (a.depois[k] || ''))
+        .map(k => `<div>${ROT[k]}: <s>${esc(a.antes[k] || 'vazio')}</s> → ${esc(a.depois[k] || 'vazio')}</div>`).join('');
+    }
+    return `<div class="hist"><div class="pequeno">${D.dataHora(a.em)}</div><div><b>${esc(a.descricao)}</b></div>${dif}${a.justificativa ? `<div>Justificativa: ${esc(a.justificativa)}</div>` : ''}${a.efeito ? `<div class="pequeno">Estoque: ${esc(a.efeito)}</div>` : ''}</div>`;
+  }).join('');
+}
+function telaPedido(id) {
+  const p = DADOS.pedidos.find(x => x.id === id);
+  if (!p) return { titulo: 'Pedido', html: vazio('Pedido não encontrado.') + '<a class="btn" href="#/pedidos">Voltar aos pedidos</a>' };
+  const est = Calc.estado(DADOS, agora());
+  const bloqueio = est.rascunho ? 'Há uma contagem de fechamento em andamento: envios ficam bloqueados até concluir ou descartar.' : est.pendente ? 'Abertura pendente: confirme o estoque inicial do novo dia para liberar envios.' : '';
+  const aud = DADOS.auditoria.filter(a => a.pedidoId === p.id).sort((a, b) => a.seq - b.seq);
+  const tabela = `<table class="t"><tr><th>Produto</th><th>Quantidade</th></tr>${p.itens.map(i => `<tr><td>${esc(nomeProd(i.produtoId))}</td><td>${Q.fmt(i.qtd)} ${esc(un(i.produtoId))}</td></tr>`).join('')}</table>`;
+  const info = [['Criado em', D.dataHora(p.criadoEm)], ['Entregador', p.entregador || 'Não informado'], ['Moto ou veículo', p.veiculo || 'Não informado'], p.enviadoEm ? ['Enviado em', D.dataHora(p.enviadoEm)] : null, p.canceladoEm ? ['Cancelado em', D.dataHora(p.canceladoEm)] : null, p.justificativaCancelamento ? ['Motivo do cancelamento', p.justificativaCancelamento] : null]
+    .filter(Boolean).map(([k, v]) => `<div class="item" style="padding:10px 0;min-height:0"><div class="cx pequeno">${k}</div><div class="dir" style="text-align:right">${esc(v)}</div></div>`).join('');
+  let acoes = '';
+  if (p.status === 'aberto') {
+    acoes = `<h2>Preparação</h2><div class="chips">${ETAPAS.map(e => `<button class="chip ${p.preparo[e] ? 'on' : ''}" data-etapa="${e}">${NOME_ETAPA[e]}<small>${p.preparo[e] ? D.hora(p.preparo[e]) + ' · ' + D.data(p.preparo[e]).slice(0, 5) : 'tocar para marcar'}</small></button>`).join('')}</div>
+    ${bloqueio ? `<p class="pequeno" style="margin-top:12px">${esc(bloqueio)}</p>` : ''}
+    <div class="pilha"><button class="btn pri" id="pd-enviar">Marcar como enviado</button><a class="btn" href="#/pedido/${esc(p.id)}/editar">Editar pedido</a><button class="btn perigo" id="pd-cancelar">Cancelar pedido</button></div>`;
+  } else if (p.status === 'enviado') {
+    acoes = `<div class="pilha"><a class="btn" href="#/pedido/${esc(p.id)}/editar">Editar pedido enviado</a><button class="btn perigo" id="pd-cancelar">Cancelar e devolver ao estoque</button></div>`;
+  }
+  return {
+    titulo: `Pedido #${p.numero}`,
+    html: `<h1>#${p.numero} ${esc(p.cliente)}</h1><div class="sub">${badgePedido(p)}</div>
+    <div class="card">${tabela}</div>
+    <div class="card" style="padding-top:4px;padding-bottom:4px">${info}${p.obs ? `<div class="hist"><div class="pequeno">Observações</div>${esc(p.obs)}</div>` : ''}</div>
+    ${acoes}
+    <h2>Histórico do pedido</h2><div class="card">${historicoAuditoria(aud)}</div>
+    <p class="pequeno">ID técnico: ${esc(p.id)}</p>`,
+    bind(r) {
+      $$('[data-etapa]', r).forEach(b => b.addEventListener('click', () => acao(() => Core.marcarPreparo(p.id, b.dataset.etapa, !p.preparo[b.dataset.etapa]))));
+      const env = $('#pd-enviar', r);
+      if (env) env.addEventListener('click', async () => {
+        const falt = ETAPAS.filter(e => !p.preparo[e]).map(e => NOME_ETAPA[e]);
+        const corpo = `${p.cliente}\n${p.itens.map(i => `• ${nomeProd(i.produtoId)}: ${Q.fmt(i.qtd)} ${un(i.produtoId)}`).join('\n')}\n\nAs quantidades saem do estoque agora.${falt.length ? `\n\nAtenção: ainda não marcado como ${falt.join(', ')}.` : ''}`;
+        const c = await confirmar(`Enviar pedido #${p.numero}?`, corpo, { ok: 'Confirmar envio' });
+        if (c) acao(() => Core.enviarPedido(p.id), { ok: `Pedido #${p.numero} enviado` });
+      });
+      const can = $('#pd-cancelar', r);
+      if (can) can.addEventListener('click', async () => {
+        const env2 = p.status === 'enviado';
+        const c = await confirmar(`Cancelar pedido #${p.numero}?`, env2 ? 'O pedido já foi enviado. As quantidades voltam ao estoque como devolução e o cancelamento fica no histórico.' : 'A reserva dos produtos é liberada. O saldo do estoque não muda.', { ok: 'Cancelar pedido', perigo: true, just: env2 ? 'obrigatoria' : 'opcional', rotuloJust: 'Motivo do cancelamento' });
+        if (c) acao(() => Core.cancelarPedido(p.id, c.just), { ok: `Pedido #${p.numero} cancelado` });
+      });
+    }
+  };
+}
+
+/* =============================== ESTOQUE =============================== */
+function telaEstoque() {
+  const est = Calc.estoque(DADOS);
+  const linha = x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${esc(x.p.nome)}${x.baixo ? ' <span class="badge alerta">Baixo</span>' : ''}</div><div class="t2">Saldo ${Q.fmt(x.saldo)} ${esc(x.p.unidade)} · Reservado ${Q.fmt(x.reservado)}${x.p.minimo !== null && x.p.minimo !== undefined ? ' · Mínimo ' + Q.fmt(x.p.minimo) : ''}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">disponível</div></div></a>`;
+  const ativos = est.filter(x => x.p.ativo), inativos = est.filter(x => !x.p.ativo);
+  return {
+    titulo: 'Estoque',
+    html: `<h1>Estoque</h1><div class="sub">Disponível = saldo menos o reservado em pedidos não enviados</div>
+    <div class="acoes"><a class="btn pri" href="#/entrada">Entrada de estoque</a><a class="btn" href="#/produto/novo">Novo produto</a></div>
+    <div class="lista">${ativos.length ? ativos.map(linha).join('') : vazio('Nenhum produto ativo.')}</div>
+    ${inativos.length ? `<h2>Desativados</h2><div class="lista">${inativos.map(linha).join('')}</div>` : ''}`
+  };
+}
+function telaEntrada(q) {
+  if (q.p) F.entradaProduto = q.p;
+  const ativos = Calc.prods(DADOS, false);
+  const est = new Map(Calc.estoque(DADOS).map(x => [x.p.id, x]));
+  const recentes = DADOS.movimentos.filter(m => m.tipo === 'entrada').sort((a, b) => b.seq - a.seq).slice(0, 10);
+  const e = Calc.estado(DADOS, agora());
+  const bloqueio = e.rascunho ? 'Há uma contagem de fechamento em andamento: entradas ficam bloqueadas até concluir ou descartar.' : e.pendente ? 'Abertura pendente: confirme o estoque inicial para liberar entradas.' : '';
+  return {
+    titulo: 'Entrada de estoque',
+    html: `<h1>Entrada</h1><div class="sub">Registra produtos que chegaram ao estoque</div>
+    ${bloqueio ? `<div class="card neg">${esc(bloqueio)}</div>` : ''}
+    <div class="card">
+      <label class="campo"><span>Produto</span><select id="en-prod"><option value="">Escolha o produto</option>${ativos.map(p => `<option value="${esc(p.id)}" ${p.id === F.entradaProduto ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
+      <div class="campo"><span>Quantidade</span>${stepper('en-qtd', '')}</div>
+      <div class="pequeno" id="en-saldo" style="margin:-4px 4px 12px"></div>
+      <label class="campo" style="margin:0"><span>Observação</span><input id="en-obs" placeholder="Opcional (fornecedor, nota etc.)" autocomplete="off"></label>
+    </div>
+    <button class="btn pri" id="en-salvar">Registrar entrada</button>
+    <h2>Últimas entradas</h2><div class="lista">${recentes.length ? recentes.map(m => `<div class="item"><div class="cx"><div class="t1">${esc(nomeProd(m.produtoId))}</div><div class="t2">${D.dataHora(m.em)}${m.obs ? ' · ' + esc(m.obs) : ''}</div></div><div class="dir pos">${Q.sinal(m.qtd)}</div></div>`).join('') : vazio('Nenhuma entrada registrada.')}</div>`,
+    bind(r) {
+      const sel = $('#en-prod', r);
+      const saldo = () => { const x = est.get(sel.value); $('#en-saldo', r).textContent = x ? `Saldo atual: ${Q.fmt(x.saldo)} ${x.p.unidade} · disponível ${Q.fmt(x.disponivel)}` : ''; F.entradaProduto = sel.value; };
+      sel.addEventListener('change', saldo); saldo();
+      $('#en-salvar', r).addEventListener('click', async () => {
+        if (!sel.value) return aviso('Escolha o produto.', true);
+        const qtd = Q.parse($('#en-qtd', r).value);
+        if (!qtd) return aviso('Informe uma quantidade maior que zero, em passos de 0,5.', true);
+        const c = await confirmar('Registrar entrada?', `${nomeProd(sel.value)}: +${Q.fmt(qtd)} ${un(sel.value)}`, { ok: 'Registrar' });
+        if (c) acao(() => Core.registrarEntrada({ produtoId: sel.value, qtd, obs: $('#en-obs', r).value }), { ok: 'Entrada registrada' });
+      });
+    }
+  };
+}
+function telaProduto(id) {
+  const x = Calc.estoque(DADOS).find(y => y.p.id === id);
+  if (!x) return { titulo: 'Produto', html: vazio('Produto não encontrado.') + '<a class="btn" href="#/estoque">Voltar</a>' };
+  const p = x.p;
+  const movs = DADOS.movimentos.filter(m => m.produtoId === id).sort((a, b) => a.seq - b.seq);
+  let s = 0;
+  const comSaldo = movs.map(m => { s += m.qtd; return Object.assign({ apos: s }, m); }).reverse();
+  const excluivel = !movs.length && !DADOS.pedidos.some(o => o.itens.some(i => i.produtoId === id)) && !DADOS.fechamentos.some(f => f.itens.some(i => i.produtoId === id));
+  const reservas = DADOS.pedidos.filter(o => o.status === 'aberto' && o.itens.some(i => i.produtoId === id));
+  const pedNum = pid => { const o = DADOS.pedidos.find(z => z.id === pid); return o ? o : null; };
+  return {
+    titulo: p.nome,
+    html: `<h1>${esc(p.nome)}</h1><div class="sub">${p.ativo ? 'Ativo' : 'Desativado'} · unidade: ${esc(p.unidade)}${p.minimo !== null && p.minimo !== undefined ? ' · mínimo ' + Q.fmt(p.minimo) : ' · sem mínimo'}</div>
+    <div class="grade" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.saldo)}</div><div class="r">Saldo</div></div>
+      <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.reservado)}</div><div class="r">Reservado</div></div>
+      <div class="ind"><div class="n ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:26px">${Q.fmt(x.disponivel)}</div><div class="r">Disponível</div></div>
+    </div>
+    <div class="acoes">${p.ativo ? `<a class="btn pri larga" href="#/entrada?p=${esc(p.id)}">Registrar entrada</a>` : ''}<a class="btn" href="#/produto/${esc(p.id)}/editar">Editar</a><button class="btn ${p.ativo ? 'perigo' : ''}" id="pr-ativo">${p.ativo ? 'Desativar' : 'Reativar'}</button>${excluivel ? '<button class="btn perigo larga" id="pr-excluir">Excluir produto</button>' : ''}</div>
+    ${reservas.length ? `<h2>Reservado em</h2><div class="lista">${reservas.map(itemPedido).join('')}</div>` : ''}
+    <h2>Movimentações</h2><div class="card">${comSaldo.length ? comSaldo.slice(0, 300).map(m => { const o = m.pedidoId ? pedNum(m.pedidoId) : null; return `<div class="hist"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(NOME_TIPO[m.tipo] || m.tipo)} <span class="${m.qtd < 0 ? 'neg' : 'pos'}">${Q.sinal(m.qtd)}</span></b><span class="pequeno">saldo ${Q.fmt(m.apos)}</span></div><div class="pequeno">${D.dataHora(m.em)}${o ? ` · <a href="#/pedido/${esc(o.id)}">#${o.numero} ${esc(o.cliente)}</a>` : m.obs ? ' · ' + esc(m.obs) : ''}</div>${m.justificativa ? `<div>Justificativa: ${esc(m.justificativa)}</div>` : ''}</div>`; }).join('') : vazio('Nenhuma movimentação ainda.')}</div>
+    ${comSaldo.length > 300 ? '<p class="pequeno">Mostrando as 300 mais recentes. O histórico completo está na exportação CSV em Dados.</p>' : ''}`,
+    bind(r) {
+      $('#pr-ativo', r).addEventListener('click', async () => {
+        const c = await confirmar(p.ativo ? `Desativar ${p.nome}?` : `Reativar ${p.nome}?`, p.ativo ? 'O produto deixa de aparecer em novos pedidos e entradas. O histórico continua guardado.' : 'O produto volta a aparecer em novos pedidos e entradas.', { ok: p.ativo ? 'Desativar' : 'Reativar', perigo: p.ativo });
+        if (c) acao(() => Core.definirAtivo(p.id, !p.ativo), { ok: p.ativo ? 'Produto desativado' : 'Produto reativado' });
+      });
+      const ex = $('#pr-excluir', r);
+      if (ex) ex.addEventListener('click', async () => {
+        const c = await confirmar(`Excluir ${p.nome}?`, 'O produto não tem movimentações nem pedidos, por isso pode ser excluído definitivamente.', { ok: 'Excluir', perigo: true });
+        if (c) acao(() => Core.excluirProduto(p.id), { ok: 'Produto excluído', ir: '#/estoque' });
+      });
+    }
+  };
+}
+function telaFormProduto(id) {
+  const p = id ? DADOS.produtos.find(x => x.id === id) : null;
+  if (id && !p) return { titulo: 'Produto', html: vazio('Produto não encontrado.') };
+  return {
+    titulo: p ? 'Editar produto' : 'Novo produto',
+    html: `<h1>${p ? 'Editar produto' : 'Novo produto'}</h1><div class="sub">${p ? 'O nome novo aparece em todo o sistema. O histórico guarda a alteração.' : 'O produto começa com saldo zero. Use Entrada para registrar o estoque.'}</div>
+    <div class="card">
+      <label class="campo"><span>Nome</span><input id="pf-nome" value="${esc(p ? p.nome : '')}" autocomplete="off"></label>
+      <label class="campo"><span>Unidade</span><input id="pf-un" value="${esc(p ? p.unidade : 'un')}" placeholder="un, kg, caixa..." autocomplete="off"></label>
+      <div class="campo" style="margin:0"><span>Estoque mínimo (alerta quando o disponível chegar a esse valor)</span>${stepper('pf-min', p && p.minimo !== null && p.minimo !== undefined ? Q.fmt(p.minimo) : '', { placeholder: 'Sem mínimo' })}</div>
+    </div>
+    <div class="pilha"><button class="btn pri" id="pf-salvar">Salvar</button><a class="btn" href="${p ? '#/produto/' + esc(p.id) : '#/estoque'}">Cancelar</a></div>`,
+    bind(r) {
+      $('#pf-salvar', r).addEventListener('click', () => {
+        const txt = $('#pf-min', r).value.trim();
+        const minimo = txt === '' ? null : Q.parse(txt);
+        if (txt !== '' && minimo === null) return aviso('Estoque mínimo inválido. Use números a partir de 0, em passos de 0,5.', true);
+        const dados = { nome: $('#pf-nome', r).value, unidade: $('#pf-un', r).value, minimo };
+        if (p) acao(() => Core.editarProduto(p.id, dados), { ok: 'Produto salvo', ir: '#/produto/' + p.id });
+        else acao(() => Core.criarProduto(dados), { ok: 'Produto criado', ir: x => '#/produto/' + x.id });
+      });
+    }
+  };
+}
+
+/* =============================== FECHAMENTO =============================== */
+function telaFechamento() {
+  const e = Calc.estado(DADOS, agora());
+  const abertos = DADOS.pedidos.filter(p => p.status === 'aberto').length;
+  if (e.pendente && !e.rascunho) {
+    return { titulo: 'Fechamento', html: `<h1>Fechamento</h1><div class="sub">Fechamento #${e.pendente.numero} concluído em ${D.dataHora(e.pendente.concluidoEm)}</div><div class="card">Antes de um novo fechamento, confirme o estoque inicial do novo dia.</div><a class="btn pri" href="#/abertura">Ir para a abertura</a>` };
+  }
+  if (!e.rascunho) {
+    return {
+      titulo: 'Fechamento',
+      html: `<h1>Fechamento</h1><div class="sub">${e.ultimo ? `Último: #${e.ultimo.numero} em ${D.dataHora(e.ultimo.concluidoEm)} (há ${D.duracao(e.ms)})` : 'Nenhum fechamento ainda'}</div>
+      <div class="card"><p><b>Como funciona</b></p><p>Você conta cada produto fisicamente e informa a quantidade. Onde a contagem for diferente do saldo calculado, escreva a justificativa. Ao concluir, as diferenças entram como ajuste e o saldo final passa a ser a sua contagem.</p><p class="pequeno">Durante a contagem ficam bloqueados: envios, entradas e alterações ou cancelamentos de pedidos já enviados. A contagem é salva a cada número digitado.</p>${abertos ? `<p class="pequeno">${abertos} pedido(s) não enviado(s) continuam reservados e passam para o próximo dia.</p>` : ''}</div>
+      <button class="btn pri" id="fc-iniciar">Iniciar contagem</button>`,
+      bind(r) { $('#fc-iniciar', r).addEventListener('click', () => acao(() => Core.iniciarFechamento(), { ok: 'Contagem iniciada' })); }
+    };
+  }
+  const f = e.rascunho;
+  const negativos = Calc.estoque(DADOS).filter(x => x.disponivel < 0);
+  const bloco = it => {
+    const tem = it.fisico !== null && it.fisico !== undefined;
+    return `<div class="fech" data-pid="${esc(it.produtoId)}"><div class="topo"><b>${esc(it.nome)}</b><span class="pequeno">Calculado: ${Q.fmt(it.calculado)} ${esc(it.unidade)}</span></div>
+      <div style="display:flex;gap:8px"><div style="flex:1">${stepper('fc-' + it.produtoId, tem ? Q.fmt(it.fisico) : '', { placeholder: 'Contagem física', ariaLabel: 'Contagem física de ' + it.nome })}</div><button type="button" class="btn peq fc-igual">Igual</button></div>
+      <div class="dif"></div><textarea class="fc-just oculto" placeholder="Justificativa da diferença (obrigatória)">${esc(it.justificativa || '')}</textarea></div>`;
+  };
+  return {
+    titulo: 'Contagem em andamento',
+    html: `<h1>Contagem</h1><div class="sub">Iniciada em ${D.dataHora(f.iniciadoEm)} · salva automaticamente</div>
+    <div class="card">${f.itens.map(bloco).join('')}</div>
+    <div class="card" id="fc-pend"></div>
+    ${negativos.length ? `<div class="card"><b class="neg">Reservas maiores que o saldo</b><p class="pequeno">${negativos.map(x => `${esc(x.p.nome)}: saldo ${Q.fmt(x.saldo)}, reservado ${Q.fmt(x.reservado)}`).join('<br>')}</p><p class="pequeno">Isso não impede o fechamento, mas esses pedidos não poderão ser enviados sem entrada ou ajuste.</p></div>` : ''}
+    <div class="pilha"><button class="btn pri" id="fc-concluir">Concluir fechamento</button><button class="btn perigo" id="fc-descartar">Descartar contagem</button></div>`,
+    bind(r) {
+      const local = new Map(f.itens.map(i => [i.produtoId, { calculado: i.calculado, fisico: i.fisico, justificativa: i.justificativa || '', nome: i.nome, unidade: i.unidade }]));
+      const timers = new Map();
+      let pendentesSalvar = 0;
+      const pend = () => {
+        const it = [...local.values()];
+        const sem = it.filter(i => i.fisico === null || i.fisico === undefined);
+        const semJ = it.filter(i => i.fisico !== null && i.fisico !== undefined && i.fisico !== i.calculado && !i.justificativa.trim());
+        const div = it.filter(i => i.fisico !== null && i.fisico !== undefined && i.fisico !== i.calculado);
+        $('#fc-pend', r).innerHTML = sem.length || semJ.length
+          ? `<b>Pendências</b>${sem.length ? `<p class="pequeno">Sem contagem: ${sem.map(i => esc(i.nome)).join(', ')}</p>` : ''}${semJ.length ? `<p class="pequeno neg">Diferença sem justificativa: ${semJ.map(i => esc(i.nome)).join(', ')}</p>` : ''}`
+          : `<b class="pos">Tudo conferido</b><p class="pequeno">${div.length ? `${div.length} produto(s) com diferença justificada.` : 'Nenhuma diferença.'}</p>`;
+      };
+      const desenhaBloco = el => {
+        const i = local.get(el.dataset.pid);
+        const tem = i.fisico !== null && i.fisico !== undefined;
+        const d = tem ? i.fisico - i.calculado : 0;
+        $('.dif', el).innerHTML = !tem ? '' : d === 0 ? '<span class="pos">Confere com o calculado</span>' : `<span class="neg">Diferença: ${Q.sinal(d)} ${esc(i.unidade)}</span>`;
+        $('.fc-just', el).classList.toggle('oculto', !tem || d === 0);
+      };
+      const salvar = (pid, dados) => {
+        clearTimeout(timers.get(pid));
+        pendentesSalvar++;
+        timers.set(pid, setTimeout(async () => {
+          try { await Core.salvarContagem(f.id, pid, dados()); }
+          catch (err) { aviso(err.message, true); }
+          finally { pendentesSalvar--; }
+        }, 400));
+      };
+      for (const el of $$('.fech', r)) {
+        const pid = el.dataset.pid, i = local.get(pid);
+        const inp = $('input', el), ta = $('.fc-just', el);
+        const lerNum = () => {
+          const t = inp.value.trim();
+          if (t === '') { i.fisico = null; }
+          else { const q = Q.parse(t); if (q === null) { $('.dif', el).innerHTML = '<span class="neg">Número inválido (use passos de 0,5)</span>'; return; } i.fisico = q; }
+          desenhaBloco(el); pend();
+          salvar(pid, () => ({ fisico: i.fisico, justificativa: i.justificativa }));
+        };
+        inp.addEventListener('input', lerNum);
+        ta.addEventListener('input', () => { i.justificativa = ta.value; pend(); salvar(pid, () => ({ fisico: i.fisico, justificativa: i.justificativa })); });
+        $('.fc-igual', el).addEventListener('click', () => { inp.value = Q.fmt(i.calculado); lerNum(); });
+        desenhaBloco(el);
+      }
+      pend();
+      const aguardar = () => new Promise(res => { const t = setInterval(() => { if (pendentesSalvar <= 0) { clearInterval(t); res(); } }, 100); });
+      $('#fc-concluir', r).addEventListener('click', async () => {
+        await aguardar();
+        const it = [...local.values()];
+        const div = it.filter(i => i.fisico !== null && i.fisico !== undefined && i.fisico !== i.calculado);
+        const corpo = (div.length ? `Ajustes que serão lançados:\n${div.map(i => `• ${i.nome}: ${Q.sinal(i.fisico - i.calculado)} ${i.unidade}`).join('\n')}` : 'Nenhuma diferença: o saldo final é igual ao calculado.') + '\n\nDepois de concluir, confirme o estoque inicial do novo dia na Abertura.';
+        const c = await confirmar('Concluir fechamento?', corpo, { ok: 'Concluir' });
+        if (c) acao(() => Core.concluirFechamento(f.id), { ok: x => `Fechamento #${x.numero} concluído`, ir: '#/abertura' });
+      });
+      $('#fc-descartar', r).addEventListener('click', async () => {
+        await aguardar();
+        const c = await confirmar('Descartar contagem?', 'Os números digitados nesta contagem serão apagados e nada será alterado no estoque. Os bloqueios serão liberados.', { ok: 'Descartar', perigo: true });
+        if (c) acao(() => Core.descartarFechamento(f.id), { ok: 'Contagem descartada', ir: '#/painel' });
+      });
+    }
+  };
+}
+function telaAbertura() {
+  const e = Calc.estado(DADOS, agora());
+  const f = e.pendente || e.ultimo;
+  if (!f) return { titulo: 'Abertura', html: `<h1>Abertura</h1>${vazio('A abertura acontece depois do primeiro fechamento.')}<a class="btn" href="#/fechamento">Ir para o fechamento</a>` };
+  const pendente = !!e.pendente;
+  const linhas = f.itens.map(it => ({ it, inicial: Core.inicialAtual(f, it.produtoId) }));
+  return {
+    titulo: 'Abertura',
+    html: `<h1>Abertura</h1><div class="sub">Estoque inicial após o fechamento #${f.numero} (${D.dataHora(f.concluidoEm)})</div>
+    ${pendente ? '<div class="card">Confira se o estoque inicial está correto. Se algum produto estiver errado, corrija com justificativa. Envios e entradas ficam bloqueados até confirmar.</div>' : `<div class="card pos">Confirmada em ${D.dataHora(f.abertura.confirmadaEm)}. Correções ainda podem ser feitas com justificativa enquanto não houver outro fechamento.</div>`}
+    <div class="lista">${linhas.map(({ it, inicial }) => `<div class="item"><div class="cx"><div class="t1">${esc(it.nome)}</div><div class="t2">${inicial !== it.fisico ? `Contado ${Q.fmt(it.fisico)}, corrigido` : 'Conforme a contagem'}</div></div><div class="dir"><div class="grande" style="font-size:22px">${Q.fmt(inicial)}</div></div><button class="btn peq" data-corrigir="${esc(it.produtoId)}">Corrigir</button></div>`).join('')}</div>
+    ${f.abertura.correcoes.length ? `<h2>Correções</h2><div class="card">${f.abertura.correcoes.map(c => `<div class="hist"><b>${esc(c.nome)}: ${Q.fmt(c.de)} → ${Q.fmt(c.para)}</b><div class="pequeno">${D.dataHora(c.em)}</div><div>Justificativa: ${esc(c.justificativa)}</div></div>`).join('')}</div>` : ''}
+    ${pendente ? '<button class="btn pri" id="ab-confirmar" style="margin-top:12px">Confirmar estoque inicial</button>' : ''}`,
+    bind(r) {
+      $$('[data-corrigir]', r).forEach(b => b.addEventListener('click', async () => {
+        const pid = b.dataset.corrigir, it = linhas.find(x => x.it.produtoId === pid);
+        const v = await folha({
+          titulo: `Corrigir ${it.it.nome}`, corpo: `Estoque inicial atual: ${Q.fmt(it.inicial)} ${it.it.unidade}`,
+          html: `<div class="campo"><span>Estoque inicial correto</span>${stepper('ab-novo', Q.fmt(it.inicial))}</div><label class="campo"><span>Justificativa (obrigatória)</span><textarea id="ab-just"></textarea></label>`,
+          botoes: [{ rotulo: 'Salvar correção', classe: 'pri', valor: ov => {
+            const q = Q.parse($('#ab-novo', ov).value), j = $('#ab-just', ov).value.trim();
+            if (q === null) { aviso('Quantidade inválida. Use números a partir de 0, em passos de 0,5.', true); return false; }
+            if (!j) { aviso('Escreva a justificativa da correção.', true); return false; }
+            return { q, j };
+          } }, { rotulo: 'Voltar', valor: null }]
+        });
+        if (v) acao(() => Core.corrigirAbertura(f.id, pid, v.q, v.j), { ok: 'Correção registrada' });
+      }));
+      const c = $('#ab-confirmar', r);
+      if (c) c.addEventListener('click', () => acao(() => Core.confirmarAbertura(f.id), { ok: 'Estoque inicial confirmado', ir: '#/painel' }));
+    }
+  };
+}
+
+/* =============================== HISTÓRICO =============================== */
+function intervaloHist() {
+  const n = agora();
+  if (F.hist.de === null) { F.hist.de = D.inicioDia(n) - 6 * H24; F.hist.ate = D.fimDia(n); }
+  return { de: F.hist.de, ate: F.hist.ate };
+}
+function filtroDatas() {
+  const { de, ate } = intervaloHist();
+  return `<div class="filtros"><label><span class="pequeno">De</span><input id="h-de" inputmode="numeric" placeholder="DD/MM/AAAA" value="${de ? D.data(de) : ''}"></label><label><span class="pequeno">Até</span><input id="h-ate" inputmode="numeric" placeholder="DD/MM/AAAA" value="${ate && ate < 8.64e15 ? D.data(ate) : ''}"></label>
+  <div class="larga chips">${[['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['mes', 'Este mês'], ['tudo', 'Tudo']].map(([k, t]) => `<button class="btn peq" data-preset="${k}" style="flex:1">${t}</button>`).join('')}</div></div>`;
+}
+function ligarDatas(r, redesenhar) {
+  const aplicar = () => {
+    const de = $('#h-de', r).value.trim(), ate = $('#h-ate', r).value.trim();
+    const a = de ? D.parseData(de) : 0, b = ate ? D.parseData(ate) : null;
+    if ((de && a === null) || (ate && b === null)) return aviso('Data inválida. Use DD/MM/AAAA.', true);
+    F.hist.de = a; F.hist.ate = b === null ? 8.64e15 : D.fimDia(b);
+    redesenhar();
+  };
+  $('#h-de', r).addEventListener('change', aplicar);
+  $('#h-ate', r).addEventListener('change', aplicar);
+  $$('[data-preset]', r).forEach(b => b.addEventListener('click', () => {
+    const n = agora(), hoje = D.inicioDia(n), d0 = new Date(n);
+    const k = b.dataset.preset;
+    F.hist.de = k === 'hoje' ? hoje : k === '7' ? hoje - 6 * H24 : k === '30' ? hoje - 29 * H24 : k === 'mes' ? new Date(d0.getFullYear(), d0.getMonth(), 1).getTime() : 0;
+    F.hist.ate = k === 'tudo' ? 8.64e15 : D.fimDia(n);
+    $('#h-de', r).value = F.hist.de ? D.data(F.hist.de) : '';
+    $('#h-ate', r).value = k === 'tudo' ? '' : D.data(F.hist.ate);
+    redesenhar();
+  }));
+}
+const dentro = ts => ts && ts >= F.hist.de && ts <= F.hist.ate;
+const opt = (v, t, atual) => `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(t)}</option>`;
+const totaisItens = peds => {
+  const m = new Map();
+  for (const p of peds) for (const i of p.itens) m.set(i.produtoId, (m.get(i.produtoId) || 0) + i.qtd);
+  return [...m.entries()].map(([pid, q]) => `${esc(nomeProd(pid))} ${Q.fmt(q)}`).join(' · ');
+};
+
+function histPedidos() {
+  const h = F.hist;
+  const peds = DADOS.pedidos.filter(p => dentro(p.criadoEm) && (h.statusPed === 'todos' || p.status === h.statusPed)).sort((a, b) => b.numero - a.numero);
+  const grupos = new Map();
+  const add = (k, rot, p) => { if (!grupos.has(k)) grupos.set(k, { rot, peds: [] }); grupos.get(k).peds.push(p); };
+  for (const p of peds) {
+    if (h.agrupar === 'dia') add(D.chaveDia(p.criadoEm), D.data(p.criadoEm), p);
+    else if (h.agrupar === 'cliente') add(p.clienteNorm, p.cliente, p);
+    else if (h.agrupar === 'entregador') add(norm(p.entregador) || '~', p.entregador || 'Sem entregador', p);
+    else for (const i of p.itens) add(i.produtoId, nomeProd(i.produtoId), p);
+  }
+  let lista = [...grupos.entries()];
+  if (h.agrupar === 'dia') lista.sort((a, b) => b[0].localeCompare(a[0])); else lista.sort((a, b) => b[1].peds.length - a[1].peds.length || a[1].rot.localeCompare(b[1].rot));
+  const validos = peds.filter(p => p.status !== 'cancelado');
+  return `<div class="card"><b>${peds.length} pedido(s)</b> no período · ${validos.filter(p => p.status === 'enviado').length} enviado(s) · ${peds.filter(p => p.status === 'cancelado').length} cancelado(s)<p class="pequeno">Quantidades (sem cancelados): ${totaisItens(validos) || 'nenhuma'}</p></div>
+  ${lista.length ? lista.map(([k, g]) => {
+    const val = g.peds.filter(p => p.status !== 'cancelado');
+    const qtdProd = h.agrupar === 'produto' ? val.reduce((a, p) => a + p.itens.filter(i => i.produtoId === k).reduce((x, i) => x + i.qtd, 0), 0) : null;
+    return `<details><summary>${esc(g.rot)} <span class="pequeno">· ${g.peds.length} pedido(s)${qtdProd !== null ? ' · ' + Q.fmt(qtdProd) + ' ' + esc(un(k)) : ''}</span></summary><div>${h.agrupar !== 'produto' ? `<p class="pequeno">${totaisItens(val) || 'Sem quantidades válidas'}</p>` : ''}<div class="lista" style="margin:0">${g.peds.map(itemPedido).join('')}</div></div></details>`;
+  }).join('') : vazio('Nenhum pedido neste período.')}`;
+}
+const GRUPO_MOV = { entrada: ['entrada'], saida: ['saida'], devolucao: ['devolucao'], ajustes: ['ajuste_edicao', 'ajuste_fechamento', 'correcao_abertura'] };
+function histMovimentos() {
+  const h = F.hist;
+  if (h.tipoMov === 'cancelamentos') {
+    const c = DADOS.pedidos.filter(p => p.status === 'cancelado' && dentro(p.canceladoEm)).sort((a, b) => b.canceladoEm - a.canceladoEm);
+    return `<div class="card"><b>${c.length} cancelamento(s)</b> no período</div><div class="lista">${c.length ? c.map(p => `<a class="item" href="#/pedido/${esc(p.id)}"><div class="cx"><div class="t1">#${p.numero} ${esc(p.cliente)}</div><div class="t2">${D.dataHora(p.canceladoEm)} · ${p.enviadoEm ? 'após o envio (devolvido ao estoque)' : 'antes do envio'}${p.justificativaCancelamento ? ' · ' + esc(p.justificativaCancelamento) : ''}</div></div></a>`).join('') : vazio('Nenhum cancelamento neste período.')}</div>`;
+  }
+  const tipos = GRUPO_MOV[h.tipoMov] || TIPOS_MOV;
+  const movs = DADOS.movimentos.filter(m => tipos.includes(m.tipo) && dentro(m.em)).sort((a, b) => b.seq - a.seq);
+  const tot = new Map();
+  for (const m of movs) { const t = tot.get(m.produtoId) || { entrada: 0, saida: 0, devolucao: 0, ajuste: 0 }; const k = m.tipo === 'entrada' || m.tipo === 'saida' || m.tipo === 'devolucao' ? m.tipo : 'ajuste'; t[k] += m.qtd; tot.set(m.produtoId, t); }
+  const tabela = tot.size ? `<div class="card rolar"><table class="t"><tr><th>Produto</th><th>Entradas</th><th>Saídas</th><th>Devol.</th><th>Ajustes</th></tr>${Calc.prods(DADOS).filter(p => tot.has(p.id)).map(p => { const t = tot.get(p.id); return `<tr><td>${esc(p.nome)}</td><td>${Q.fmt(t.entrada)}</td><td>${Q.fmt(-t.saida)}</td><td>${Q.fmt(t.devolucao)}</td><td>${Q.sinal(t.ajuste)}</td></tr>`; }).join('')}</table></div>` : '';
+  const peds = new Map(DADOS.pedidos.map(p => [p.id, p]));
+  return `${tabela}<div class="card">${movs.length ? movs.slice(0, 400).map(m => { const o = m.pedidoId ? peds.get(m.pedidoId) : null; return `<div class="hist"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nomeProd(m.produtoId))}</b><b class="${m.qtd < 0 ? 'neg' : 'pos'}">${Q.sinal(m.qtd)}</b></div><div class="pequeno">${esc(NOME_TIPO[m.tipo] || m.tipo)} · ${D.dataHora(m.em)}${o ? ` · <a href="#/pedido/${esc(o.id)}">#${o.numero} ${esc(o.cliente)}</a>` : m.obs ? ' · ' + esc(m.obs) : ''}</div>${m.justificativa ? `<div>Justificativa: ${esc(m.justificativa)}</div>` : ''}</div>`; }).join('') : vazio('Nenhuma movimentação neste período.')}</div>${movs.length > 400 ? '<p class="pequeno">Mostrando as 400 mais recentes. A exportação CSV em Dados traz todas.</p>' : ''}`;
+}
+function detalheFechamento(f) {
+  const per = Calc.periodo(DADOS, f);
+  const ini = new Map(per.linhas.map(l => [l.produtoId, l]));
+  return `<div class="rolar"><table class="t"><tr><th>Produto</th><th>Inicial</th><th>Calc.</th><th>Físico</th><th>Dif.</th></tr>${f.itens.map(it => { const d = it.fisico - it.calculado; return `<tr><td>${esc(it.nome)}</td><td>${Q.fmt((ini.get(it.produtoId) || { inicial: 0 }).inicial)}</td><td>${Q.fmt(it.calculado)}</td><td>${Q.fmt(it.fisico)}</td><td class="${d ? 'neg' : ''}">${d ? Q.sinal(d) : '0'}</td></tr>`; }).join('')}</table></div>
+  ${f.divergencias.length ? `<p><b>Justificativas</b></p>${f.divergencias.map(x => `<div class="hist">${esc(x.nome)} (${Q.sinal(x.diferenca)}): ${esc(x.justificativa)}</div>`).join('')}` : '<p class="pequeno">Sem divergências.</p>'}
+  <p class="pequeno">Início do período: ${per.inicio ? D.dataHora(per.inicio) : 'início do uso'} · Pedidos não enviados no fechamento: ${f.pedidosAbertos}</p>
+  <p class="pequeno">Abertura: ${f.abertura.confirmadaEm ? 'confirmada em ' + D.dataHora(f.abertura.confirmadaEm) : 'ainda não confirmada'}${f.abertura.correcoes.length ? ' · Correções: ' + f.abertura.correcoes.map(c => `${esc(c.nome)} ${Q.fmt(c.de)} → ${Q.fmt(c.para)} (${esc(c.justificativa)})`).join('; ') : ''}</p>`;
+}
+function histFechamentos() {
+  const fs = Calc.fechamentosConcluidos(DADOS).filter(f => dentro(f.concluidoEm)).reverse();
+  const divs = fs.flatMap(f => f.divergencias.map(x => Object.assign({ numero: f.numero, em: f.concluidoEm }, x)));
+  return `${divs.length ? `<h2>Divergências no período</h2><div class="card">${divs.map(x => `<div class="hist"><b>${esc(x.nome)}: ${Q.sinal(x.diferenca)}</b> <span class="pequeno">(calculado ${Q.fmt(x.calculado)}, contado ${Q.fmt(x.fisico)})</span><div class="pequeno">Fechamento #${x.numero} · ${D.dataHora(x.em)}</div><div>${esc(x.justificativa)}</div></div>`).join('')}</div>` : ''}
+  <h2>Fechamentos</h2>${fs.length ? fs.map(f => `<details><summary>#${f.numero} · ${D.dataHora(f.concluidoEm)} <span class="pequeno">· ${f.divergencias.length ? f.divergencias.length + ' divergência(s)' : 'sem divergências'}</span></summary><div>${detalheFechamento(f)}</div></details>`).join('') : vazio('Nenhum fechamento neste período.')}`;
+}
+function histComparar() {
+  const fs = Calc.fechamentosConcluidos(DADOS);
+  const ops = [['atual', 'Período atual (desde o último fechamento)'], ...fs.slice().reverse().map(f => [f.id, `Fechamento #${f.numero} (${D.data(f.concluidoEm)})`])];
+  if (!F.hist.cmpB && fs.length) F.hist.cmpB = fs[fs.length - 1].id;
+  const per = k => k === 'atual' ? Calc.periodo(DADOS, null) : (fs.find(f => f.id === k) ? Calc.periodo(DADOS, fs.find(f => f.id === k)) : null);
+  const A = per(F.hist.cmpA), B = per(F.hist.cmpB);
+  const rotPer = p => p ? `${p.inicio ? D.dataHora(p.inicio) : 'início'} até ${p.fimEm ? D.dataHora(p.fimEm) : 'agora'}` : '';
+  let corpo = '';
+  if (A && B) {
+    const ids = Calc.prods(DADOS).filter(p => A.linhas.some(l => l.produtoId === p.id) || B.linhas.some(l => l.produtoId === p.id));
+    const z = { inicial: 0, entrada: 0, saida: 0, devolucao: 0, ajuste: 0, final: 0 };
+    const metr = [['inicial', 'Inicial'], ['entrada', 'Entradas'], ['saida', 'Saídas'], ['devolucao', 'Devoluções'], ['ajuste', 'Ajustes'], ['final', 'Final']];
+    const pedidosPer = p => DADOS.pedidos.filter(o => o.status === 'enviado' && o.enviadoEm >= (p.inicio || 0) && o.enviadoEm <= (p.fimEm || Infinity)).length;
+    corpo = `<div class="card"><table class="t"><tr><th></th><th>A</th><th>B</th></tr><tr><td>Pedidos enviados</td><td>${pedidosPer(A)}</td><td>${pedidosPer(B)}</td></tr></table></div>` +
+      ids.map(p => { const a = A.linhas.find(l => l.produtoId === p.id) || z, b = B.linhas.find(l => l.produtoId === p.id) || z; return `<div class="card"><b>${esc(p.nome)}</b><table class="t"><tr><th></th><th>A</th><th>B</th><th>A − B</th></tr>${metr.map(([k, t]) => `<tr><td>${t}</td><td>${Q.fmt(a[k])}</td><td>${Q.fmt(b[k])}</td><td>${Q.sinal(a[k] - b[k]) || '0'}</td></tr>`).join('')}</table></div>`; }).join('');
+  }
+  return `<p class="pequeno">Compara dois períodos entre fechamentos. Saídas aparecem negativas.</p>
+  <div class="filtros"><label class="larga"><span class="pequeno">Período A</span><select id="cmp-a">${ops.map(([v, t]) => opt(v, t, F.hist.cmpA)).join('')}</select><span class="pequeno">${esc(rotPer(A))}</span></label>
+  <label class="larga"><span class="pequeno">Período B</span><select id="cmp-b">${fs.length ? ops.map(([v, t]) => opt(v, t, F.hist.cmpB)).join('') : '<option>Conclua um fechamento para comparar</option>'}</select><span class="pequeno">${esc(rotPer(B))}</span></label></div>${corpo || vazio('Escolha dois períodos.')}`;
+}
+function histAlteracoes() {
+  const b = norm(F.hist.busca);
+  const lista = DADOS.auditoria.filter(a => dentro(a.em) && (!b || norm(a.descricao + ' ' + (a.justificativa || '')).includes(b))).sort((x, y) => y.seq - x.seq);
+  return `<div class="card">${lista.length ? historicoAuditoria(lista.slice(0, 400)) : vazio('Nenhuma alteração neste período.')}</div>`;
+}
+function telaHistorico(aba) {
+  const abas = [['pedidos', 'Pedidos'], ['movimentos', 'Estoque'], ['fechamentos', 'Fechamentos'], ['comparar', 'Comparar'], ['alteracoes', 'Alterações']];
+  if (!abas.some(a => a[0] === aba)) aba = 'pedidos';
+  const h = F.hist;
+  const extra = aba === 'pedidos' ? `<div class="filtros"><select id="h-agrupar">${opt('dia', 'Agrupar por dia', h.agrupar)}${opt('cliente', 'Por cliente', h.agrupar)}${opt('produto', 'Por produto', h.agrupar)}${opt('entregador', 'Por entregador', h.agrupar)}</select><select id="h-status">${opt('todos', 'Todas as situações', h.statusPed)}${opt('aberto', 'Não enviados', h.statusPed)}${opt('enviado', 'Enviados', h.statusPed)}${opt('cancelado', 'Cancelados', h.statusPed)}</select></div>`
+    : aba === 'movimentos' ? `<div class="filtros"><select class="larga" id="h-tipo">${opt('todos', 'Todas as movimentações', h.tipoMov)}${opt('entrada', 'Entradas', h.tipoMov)}${opt('saida', 'Saídas', h.tipoMov)}${opt('devolucao', 'Devoluções', h.tipoMov)}${opt('ajustes', 'Ajustes', h.tipoMov)}${opt('cancelamentos', 'Cancelamentos de pedidos', h.tipoMov)}</select></div>`
+    : aba === 'alteracoes' ? `<div class="filtros"><input class="larga" type="search" id="h-busca" placeholder="Buscar no histórico" value="${esc(h.busca)}"></div>` : '';
+  const fn = { pedidos: histPedidos, movimentos: histMovimentos, fechamentos: histFechamentos, comparar: histComparar, alteracoes: histAlteracoes }[aba];
+  intervaloHist();
+  return {
+    titulo: 'Histórico',
+    html: `<h1>Histórico</h1><div class="sub">Relatórios e registros permanentes</div>
+    <div class="seg">${abas.map(([k, t]) => `<a href="#/historico/${k}" class="${k === aba ? 'on' : ''}">${t}</a>`).join('')}</div>
+    ${aba !== 'comparar' ? filtroDatas() : ''}${extra}<div id="h-corpo"></div>`,
+    bind(r) {
+      const desenhar = () => {
+        $('#h-corpo', r).innerHTML = fn();
+        const a = $('#cmp-a', r), b = $('#cmp-b', r);
+        if (a) a.addEventListener('change', () => { h.cmpA = a.value; desenhar(); });
+        if (b) b.addEventListener('change', () => { h.cmpB = b.value; desenhar(); });
+      };
+      if (aba !== 'comparar') ligarDatas(r, desenhar);
+      const lig = (id, k, ev = 'change') => { const el = $('#' + id, r); if (el) el.addEventListener(ev, () => { h[k] = el.value; desenhar(); }); };
+      lig('h-agrupar', 'agrupar'); lig('h-status', 'statusPed'); lig('h-tipo', 'tipoMov'); lig('h-busca', 'busca', 'input');
+      desenhar();
+    }
+  };
+}
+
+/* =============================== DADOS =============================== */
+function telaDados() {
+  const n = agora();
+  const ub = DADOS.cfg.ultimoBackupEm;
+  const atrasado = !ub || n - ub > 7 * H24;
+  return {
+    titulo: 'Dados',
+    html: `<h1>Dados</h1><div class="sub">Backup, restauração e exportação</div>
+    <h2>Backup</h2><div class="card"><p>Último backup: <b class="${atrasado ? 'neg' : ''}">${ub ? `${D.dataHora(ub)} (há ${D.duracao(n - ub)})` : 'nenhum'}</b></p><p class="pequeno">O backup é um arquivo com todos os dados (produtos, pedidos, movimentações, fechamentos e histórico). Guarde uma cópia fora deste aparelho, por exemplo no iCloud Drive ou enviando para você mesmo. Recomendado ao menos uma vez por semana.</p>
+      <div class="pilha"><button class="btn pri" id="d-backup">Fazer backup agora</button></div></div>
+    <h2>Restaurar</h2><div class="card"><p class="pequeno">Substitui todos os dados deste aparelho pelos do arquivo. O arquivo é verificado antes (formato, código de verificação e consistência do estoque). Antes de substituir, o sistema baixa um backup dos dados atuais.</p>
+      <input type="file" id="d-arquivo" accept=".json,application/json" class="oculto"><div class="pilha"><button class="btn" id="d-restaurar">Escolher arquivo de backup</button></div></div>
+    <h2>Exportar planilhas (CSV)</h2><div class="card"><p class="pequeno">Abre no Excel, Numbers ou Google Planilhas. Separador ponto e vírgula.</p><div class="acoes" style="margin:0">
+      <button class="btn" data-csv="pedidos">Pedidos</button><button class="btn" data-csv="movimentos">Movimentações</button><button class="btn" data-csv="fechamentos">Fechamentos</button><button class="btn" data-csv="auditoria">Alterações</button><button class="btn larga" data-csv="estoque">Estoque atual</button></div></div>
+    <h2>Integridade</h2><div class="card">${INTEG.length ? `<p class="neg"><b>Foram encontrados problemas:</b></p>${INTEG.map(x => `<div class="hist">${esc(x)}</div>`).join('')}<p class="pequeno">Faça um backup e restaure o último backup íntegro, se necessário.</p>` : '<p class="pos"><b>Nenhum problema encontrado.</b></p><p class="pequeno">Saldos conferem com as movimentações, sem estoque negativo e sem lançamentos duplicados.</p>'}<button class="btn" id="d-integ">Verificar agora</button></div>
+    <h2>Armazenamento</h2><div class="card" id="d-arm"><p class="pequeno">Verificando...</p></div>
+    <div class="card"><p><b>Limitações (leia)</b></p><p class="pequeno">Os dados ficam somente neste aparelho, dentro do navegador. Não há servidor nem sincronização. Apagar os dados do site, limpar o histórico do Safari, trocar ou perder o aparelho apaga tudo que não estiver em backup. No iPhone, o Safari pode apagar dados de sites não usados por 7 dias; quando o sistema está adicionado à Tela de Início, essa regra não se aplica. Por isso: adicione à Tela de Início e faça backups regulares.</p></div>
+    <h2>Usar no iPhone</h2><div class="card"><p class="pequeno">1. Abra o endereço do sistema no Safari.<br>2. Toque em Compartilhar e depois em Adicionar à Tela de Início.<br>3. Use sempre pelo ícone criado. Use um único aparelho: cada aparelho tem seus próprios dados.</p></div>
+    <p class="pequeno" style="text-align:center">Controle de estoque e entregas · versão ${APP_VERSAO}</p>`,
+    bind(r) {
+      $('#d-backup', r).addEventListener('click', () => acao(async () => {
+        const b = await Core.gerarBackup();
+        const d = new Date(b.geradoEm);
+        await compartilharOuBaixar(`backup-estoque_${D.chaveDia(b.geradoEm)}_${D.pad(d.getHours())}${D.pad(d.getMinutes())}.json`, JSON.stringify(b, null, 1), 'application/json');
+        return b;
+      }, { ok: 'Backup gerado. Guarde o arquivo em local seguro.' }));
+      const arq = $('#d-arquivo', r);
+      $('#d-restaurar', r).addEventListener('click', () => arq.click());
+      arq.addEventListener('change', async () => {
+        const file = arq.files && arq.files[0];
+        arq.value = '';
+        if (!file) return;
+        let texto;
+        try { texto = await file.text(); } catch (e) { return aviso('Não foi possível ler o arquivo.', true); }
+        const v = Core.validarBackup(texto);
+        if (!v.ok) {
+          await folha({ titulo: 'Backup recusado', corpo: 'Nenhum dado foi alterado.\n\n' + v.erros.slice(0, 8).join('\n'), botoes: [{ rotulo: 'Entendi', classe: 'pri', valor: true }] });
+          return;
+        }
+        const s = v.resumo;
+        const c = await confirmar('Substituir todos os dados?', `Backup de ${s.geradoEm ? D.dataHora(s.geradoEm) : 'data desconhecida'}\n${s.produtos} produtos · ${s.pedidos} pedidos · ${s.movimentos} movimentações · ${s.fechamentos} fechamentos\n\nTodos os dados atuais deste aparelho serão substituídos. Antes disso, um backup dos dados atuais será baixado.`, { ok: 'Substituir dados', perigo: true });
+        if (!c) return;
+        acao(async () => {
+          const atual = await Core.gerarBackup();
+          baixar(`backup-antes-de-restaurar_${D.chaveDia(atual.geradoEm)}.json`, JSON.stringify(atual, null, 1), 'application/json');
+          return Core.restaurarBackup(texto);
+        }, { ok: 'Dados restaurados com sucesso', ir: '#/painel' });
+      });
+      $$('[data-csv]', r).forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.csv;
+        compartilharOuBaixar(`${k === 'auditoria' ? 'alteracoes' : k}_${hojeArq()}.csv`, CSV[k](DADOS), 'text/csv;charset=utf-8');
+      }));
+      $('#d-integ', r).addEventListener('click', async () => { await rotear(); aviso(INTEG.length ? `${INTEG.length} problema(s) encontrado(s)` : 'Nenhum problema encontrado'); });
+      (async () => {
+        const el = $('#d-arm', r);
+        const st = navigator.storage;
+        if (!st || !st.persisted) { el.innerHTML = '<p class="pequeno">Este navegador não informa o status do armazenamento.</p>'; return; }
+        let pers = false, est = null;
+        try { pers = await st.persisted(); } catch (e) { /* sem suporte */ }
+        try { est = st.estimate ? await st.estimate() : null; } catch (e) { /* sem suporte */ }
+        const mb = x => (x / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        el.innerHTML = `<p>Armazenamento persistente: <b>${pers ? 'ativado' : 'não ativado'}</b></p>${est && est.usage !== undefined ? `<p class="pequeno">Em uso: ${mb(est.usage)}${est.quota ? ' de ' + mb(est.quota) + ' disponíveis' : ''}</p>` : ''}${pers ? '' : '<p class="pequeno">Pedir armazenamento persistente reduz o risco de o navegador apagar os dados sozinho. O navegador pode recusar.</p><button class="btn" id="d-persist">Pedir armazenamento persistente</button>'}`;
+        const bp = $('#d-persist', el);
+        if (bp) bp.addEventListener('click', async () => { let ok = false; try { ok = await st.persist(); } catch (e) { /* recusado */ } aviso(ok ? 'Armazenamento persistente ativado' : 'O navegador não ativou. Adicione à Tela de Início e mantenha backups.', !ok); rotear(); });
+      })();
+    }
+  };
+}
+
+/* =============================== INÍCIO =============================== */
+async function iniciarApp() {
+  DB.aoFechar = () => fatal('O banco de dados foi aberto em outra aba ou atualizado. Recarregue esta página.');
+  try { await Core.iniciar(window.indexedDB); }
+  catch (e) { fatal((e && e.message) || 'Não foi possível abrir o armazenamento local.'); return; }
+  window.addEventListener('hashchange', () => rotear());
+  if (!location.hash) history.replaceState(null, '', '#/painel');
+  await rotear();
+  /* atualiza contadores e alerta de 24 h a cada minuto, sem atrapalhar quem está digitando */
+  setInterval(() => {
+    const ativo = document.activeElement;
+    const digitando = ativo && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
+    if (!digitando && !$('.ov') && !/fechamento|pedido\/|produto\/|entrada/.test(location.hash)) rotear();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('.ov') && !/fechamento|\/editar|\/novo|entrada/.test(location.hash)) rotear(); });
+}
+
+async function semearPrevia() {
+  const d = await Core.lerTudo();
+  if (d.pedidos.length) return;
+  const ps = d.produtos.sort((a, b) => a.ordem - b.ordem);
+  const q = [40, 24, 18, 30, 12, 9, 50];
+  for (let i = 0; i < ps.length; i++) await Core.registrarEntrada({ produtoId: ps[i].id, qtd: q[i] * 2, obs: 'Dados de exemplo' });
+  const a = await Core.criarPedido({ cliente: 'Marina Albuquerque', itens: [{ produtoId: ps[0].id, qtd: 6 }, { produtoId: ps[2].id, qtd: 3 }], entregador: 'Rafael', veiculo: 'Moto 2' });
+  await Core.marcarPreparo(a.id, 'pronto', true); await Core.marcarPreparo(a.id, 'separado', true);
+  const b = await Core.criarPedido({ cliente: 'Studio Lumen', itens: [{ produtoId: ps[1].id, qtd: 4 }], entregador: 'Caio' });
+  for (const e of ['pronto', 'separado', 'embalado']) await Core.marcarPreparo(b.id, e, true);
+  const c = await Core.criarPedido({ cliente: 'Helena Prado', itens: [{ produtoId: ps[3].id, qtd: 2 }], entregador: 'Rafael' });
+  await Core.enviarPedido(c.id);
+}
+Core.iniciar(window.indexedDB).then(semearPrevia).then(iniciarApp);
+</script>
+</body>
+</html>
