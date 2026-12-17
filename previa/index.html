@@ -157,7 +157,7 @@ h1 .sigla{font-size:15px;vertical-align:7px;padding:3px 9px}
 const APP_ID = 'controle-estoque-entregas';
 const APP_VERSAO = '1.0.0';
 const SCHEMA = 1;
-const DB_NOME = 'controle-estoque-previa5';
+const DB_NOME = 'controle-estoque-previa6';
 const DB_VERSAO = 1;
 const STORES = ['produtos', 'pedidos', 'movimentos', 'fechamentos', 'auditoria', 'config'];
 const H24 = 24 * 3600 * 1000;
@@ -247,7 +247,8 @@ const siglaAuto = nome => {
   const pal = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(w => w && !['DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'COM'].includes(w));
   return pal.map(w => /^\d+$/.test(w) ? w : w[0]).join('').slice(0, 5) || '?';
 };
-const limparSigla = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const limparSigla = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9,.]/g, '').slice(0, 6);
+const SIGLAS_PADRAO = ['P', 'N1', 'N2', 'D', 'Pr', 'T1', 'T0,5'];
 const verificacao = texto => cyrb53(texto, 0) + cyrb53(texto, 7919);
 
 /* ----------------------------- IndexedDB ----------------------------- */
@@ -403,10 +404,22 @@ const Core = {
       const existentes = await s.produtos.todos();
       if (!existentes.length) {
         for (let i = 1; i <= 7; i++) {
-          await s.produtos.add({ id: uid(), nome: `Produto ${i}`, unidade: 'un', minimo: null, ativo: true, ordem: i, criadoEm: agora });
+          await s.produtos.add({ id: uid(), nome: `Produto ${i}`, unidade: 'un', minimo: null, preco: null, sigla: SIGLAS_PADRAO[i - 1], ativo: true, ordem: i, criadoEm: agora });
         }
         await auditar(s, { tipo: 'sistema_iniciado', descricao: 'Sistema iniciado com Produto 1 a Produto 7' });
       }
+    });
+    await DB.tx(['produtos', 'config', 'auditoria'], 'readwrite', async s => {
+      const cfg = await cfgLer(s);
+      if (cfg.siglasPadraoV1) return;
+      const prods = await s.produtos.todos();
+      const feitas = [];
+      for (const p of prods) {
+        const sg = SIGLAS_PADRAO[(p.ordem || 0) - 1];
+        if (sg && !p.sigla) { p.sigla = sg; await s.produtos.put(p); feitas.push(`${p.nome}: ${sg}`); }
+      }
+      await cfgPor(s, 'siglasPadraoV1', true);
+      if (feitas.length) await auditar(s, { tipo: 'siglas_padrao', descricao: 'Siglas padrão aplicadas: ' + feitas.join(', ') });
     });
   },
 
@@ -1239,7 +1252,7 @@ function badgePedido(p) {
   if (p.status === 'enviado') return '<span class="badge azul">Enviado</span>';
   return p.preparo.pronto ? '<span class="badge ok">Pronto</span>' : '<span class="badge alerta">Pendente</span>';
 }
-const resumo = itens => itens.map(i => `${siglaProd(i.produtoId)} ×${Q.fmt(i.qtd)}`).join('  ');
+const resumo = itens => itens.map(i => `${siglaProd(i.produtoId)} ×${Q.fmt(i.qtd)}`).join(', ');
 function itemPedido(p) {
   const det = [resumo(p.itens), p.entregador, p.criadoEm >= D.inicioDia(agora()) ? D.hora(p.criadoEm) : D.dataHora(p.criadoEm)].filter(Boolean).map(esc).join(' · ');
   return `<a class="item" href="#/pedido/${esc(p.id)}"><div class="cx"><div class="t1">#${p.numero} ${esc(p.cliente)}</div><div class="t2">${det}</div></div><div class="dir">${badgePedido(p)}</div></a>`;
@@ -1659,7 +1672,7 @@ function telaFormProduto(id) {
     html: `<h1>${p ? 'Editar produto' : 'Novo produto'}</h1><div class="sub">${p ? 'O nome novo aparece em todo o sistema. O histórico guarda a alteração.' : 'O produto começa com saldo zero. Use Entrada para registrar o estoque.'}</div>
     <div class="card">
       <label class="campo"><span>Nome</span><input id="pf-nome" value="${esc(p ? p.nome : '')}" autocomplete="off"></label>
-      <label class="campo"><span>Sigla (aparece nos pedidos)</span><input id="pf-sigla" value="${esc(p ? siglaDe(p) : '')}" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Sugerida pelo nome"></label>
+      <label class="campo"><span>Sigla (aparece nos pedidos)</span><input id="pf-sigla" value="${esc(p ? siglaDe(p) : '')}" autocomplete="off" autocapitalize="off" maxlength="6" placeholder="Sugerida pelo nome"></label>
       <label class="campo"><span>Preço (R$)</span><input id="pf-preco" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${p && p.preco != null ? (p.preco / 100).toFixed(2).replace('.', ',') : ''}"></label>
       <div class="campo" style="margin:0"><span>Avisar quando o disponível chegar a (opcional)</span>${stepper('pf-min', p && p.minimo !== null && p.minimo !== undefined ? Q.fmt(p.minimo) : '', { placeholder: 'Sem mínimo' })}</div>
     </div>
