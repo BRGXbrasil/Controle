@@ -219,6 +219,8 @@ function cyrb53(str, seed) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
+const R$ = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const valorItem = (it, prods) => Math.round(it.qtd / 2 * (it.preco ?? ((prods.get(it.produtoId) || {}).preco || 0)));
 const verificacao = texto => cyrb53(texto, 0) + cyrb53(texto, 7919);
 
 /* ----------------------------- IndexedDB ----------------------------- */
@@ -392,21 +394,23 @@ const Core = {
   },
 
   /* ------------------------------ Produtos ------------------------------ */
-  async criarProduto({ nome, unidade, minimo }) {
+  async criarProduto({ nome, unidade, minimo, preco }) {
+    if (preco !== null && preco !== undefined && (!Number.isInteger(preco) || preco < 0)) throw new ErroRegra('Preço inválido.');
     nome = limpar(nome);
     if (!nome) throw new ErroRegra('Informe o nome do produto.');
     if (minimo !== null && minimo !== undefined && (!Number.isInteger(minimo) || minimo < 0)) throw new ErroRegra('Estoque mínimo inválido.');
     return DB.tx(['produtos', 'auditoria'], 'readwrite', async s => {
       const todos = await s.produtos.todos();
       if (todos.some(p => norm(p.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
-      const p = { id: uid(), nome, unidade: limpar(unidade) || 'un', minimo: minimo ?? null, ativo: true, ordem: todos.reduce((a, x) => Math.max(a, x.ordem || 0), 0) + 1, criadoEm: Relogio.agora() };
+      const p = { id: uid(), nome, unidade: limpar(unidade) || 'un', minimo: minimo ?? null, preco: preco ?? null, ativo: true, ordem: todos.reduce((a, x) => Math.max(a, x.ordem || 0), 0) + 1, criadoEm: Relogio.agora() };
       await s.produtos.add(p);
       await auditar(s, { tipo: 'produto_criado', produtoId: p.id, descricao: `Produto criado: ${nome}` });
       return p;
     });
   },
 
-  async editarProduto(id, { nome, unidade, minimo }) {
+  async editarProduto(id, { nome, unidade, minimo, preco }) {
+    if (preco !== null && preco !== undefined && (!Number.isInteger(preco) || preco < 0)) throw new ErroRegra('Preço inválido.');
     nome = limpar(nome);
     if (!nome) throw new ErroRegra('Informe o nome do produto.');
     if (minimo !== null && minimo !== undefined && (!Number.isInteger(minimo) || minimo < 0)) throw new ErroRegra('Estoque mínimo inválido.');
@@ -415,9 +419,9 @@ const Core = {
       const p = todos.find(x => x.id === id);
       if (!p) throw new ErroRegra('Produto não encontrado.');
       if (todos.some(x => x.id !== id && norm(x.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
-      const antes = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo) };
-      p.nome = nome; p.unidade = limpar(unidade) || 'un'; p.minimo = minimo ?? null;
-      const depois = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo) };
+      const antes = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco) };
+      p.nome = nome; p.unidade = limpar(unidade) || 'un'; p.minimo = minimo ?? null; p.preco = preco ?? null;
+      const depois = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco) };
       if (JSON.stringify(antes) === JSON.stringify(depois)) return p;
       await s.produtos.put(p);
       await auditar(s, { tipo: 'produto_editado', produtoId: id, descricao: `Produto alterado: ${antes.nome}${antes.nome !== nome ? ' para ' + nome : ''}`, antes, depois });
@@ -466,6 +470,7 @@ const Core = {
       const cfg = await cfgLer(s);
       const prods = mapa(await s.produtos.todos());
       const itens = normalizarItens(dados.itens, prods);
+      for (const it of itens) it.preco = prods.get(it.produtoId).preco ?? null;
       for (const it of itens) if (!prods.get(it.produtoId).ativo) throw new ErroRegra(`${prods.get(it.produtoId).nome} está desativado.`);
       await exigirDisponivel(s, itens, null, prods);
       const numero = (cfg.seqPedido || 0) + 1;
@@ -494,6 +499,7 @@ const Core = {
       if (p.status === 'cancelado') throw new ErroRegra('Pedido cancelado não pode ser editado.');
       const prods = mapa(await s.produtos.todos());
       const itens = normalizarItens(dados.itens, prods);
+      for (const it of itens) { const v = p.itens.find(x => x.produtoId === it.produtoId); it.preco = v && v.preco != null ? v.preco : (prods.get(it.produtoId).preco ?? null); }
       const antes = fotoPedido(p, prods);
       const novo = Object.assign({}, p, {
         cliente, clienteNorm: norm(cliente), itens,
@@ -1048,11 +1054,11 @@ const CSV = {
     const prods = mapa(d.produtos);
     const linhas = [];
     for (const p of [...d.pedidos].sort((a, b) => a.numero - b.numero)) {
-      for (const i of p.itens) linhas.push([p.numero, p.id, D.dataHora(p.criadoEm), p.cliente, (prods.get(i.produtoId) || {}).nome, Q.fmt(i.qtd), p.status,
+      for (const i of p.itens) linhas.push([p.numero, p.id, D.dataHora(p.criadoEm), p.cliente, (prods.get(i.produtoId) || {}).nome, Q.fmt(i.qtd), R$(valorItem(i, prods)), p.status,
         D.dataHora(p.preparo.pronto), D.dataHora(p.enviadoEm), D.dataHora(p.canceladoEm),
         p.entregador, p.veiculo, p.obs, p.justificativaCancelamento || '']);
     }
-    return CSV.montar(['Pedido', 'ID técnico', 'Criado em', 'Cliente', 'Produto', 'Quantidade', 'Situação', 'Pronto em', 'Enviado em', 'Cancelado em', 'Entregador', 'Moto/veículo', 'Observações', 'Justificativa do cancelamento'], linhas);
+    return CSV.montar(['Pedido', 'ID técnico', 'Criado em', 'Cliente', 'Produto', 'Quantidade', 'Valor', 'Situação', 'Pronto em', 'Enviado em', 'Cancelado em', 'Entregador', 'Moto/veículo', 'Observações', 'Justificativa do cancelamento'], linhas);
   },
   movimentos(d) {
     const prods = mapa(d.produtos), peds = mapa(d.pedidos), fechs = mapa(d.fechamentos);
@@ -1080,8 +1086,8 @@ const CSV = {
     return CSV.montar(['Seq', 'Data e hora', 'Tipo', 'Descrição', 'Pedido', 'Justificativa', 'Antes', 'Depois', 'Efeito no estoque'], linhas);
   },
   estoque(d) {
-    const linhas = Calc.estoque(d).map(x => [x.p.nome, x.p.unidade, x.p.ativo ? 'Ativo' : 'Desativado', Q.fmt(x.saldo), Q.fmt(x.reservado), Q.fmt(x.disponivel), x.p.minimo === null ? '' : Q.fmt(x.p.minimo)]);
-    return CSV.montar(['Produto', 'Unidade', 'Situação', 'Saldo', 'Reservado', 'Disponível', 'Mínimo'], linhas);
+    const linhas = Calc.estoque(d).map(x => [x.p.nome, x.p.unidade, x.p.ativo ? 'Ativo' : 'Desativado', Q.fmt(x.saldo), Q.fmt(x.reservado), Q.fmt(x.disponivel), x.p.minimo === null ? '' : Q.fmt(x.p.minimo), x.p.preco == null ? '' : R$(x.p.preco)]);
+    return CSV.montar(['Produto', 'Unidade', 'Situação', 'Saldo', 'Reservado', 'Disponível', 'Mínimo', 'Preço'], linhas);
   }
 };
 
@@ -1281,7 +1287,8 @@ function telaPainel() {
   const abertos = DADOS.pedidos.filter(p => p.status === 'aberto');
   const prontos = abertos.filter(p => Calc.prepCompleto(p));
   const enviados = DADOS.pedidos.filter(p => p.status === 'enviado' && p.enviadoEm >= D.inicioDia(n));
-  const soma = l => l.reduce((a, p) => a + p.itens.reduce((x, i) => x + i.qtd, 0), 0);
+  const pm = prodMap();
+  const soma = l => l.reduce((a, p) => a + p.itens.reduce((x, i) => x + valorItem(i, pm), 0), 0);
   let dia = '';
   try { dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(new Date(n)); dia = dia.charAt(0).toUpperCase() + dia.slice(1) + ', '; } catch (e) { /* sem Intl */ }
   const ind = (href, num, rot) => `<a class="ind" href="${href}"><div class="n">${num}</div><div class="r">${rot}</div></a>`;
@@ -1293,7 +1300,7 @@ function telaPainel() {
       ${ind('#/pedidos?status=aguardando', prontos.length, 'Aguardando envio')}
       ${ind('#/pedidos?status=enviados&periodo=hoje', enviados.length, 'Enviados')}
     </div>
-    <div class="card" style="display:flex;justify-content:space-between;gap:12px"><div><div class="pequeno">Total em pedidos</div><div class="grande">${Q.fmt(soma(abertos))}</div></div><div style="text-align:right"><div class="pequeno">Total enviado hoje</div><div class="grande">${Q.fmt(soma(enviados))}</div></div></div>
+    <div class="card" style="display:flex;justify-content:space-between;gap:12px"><div><div class="pequeno">Em pedidos pendentes</div><div class="grande">${R$(soma(abertos))}</div></div><div style="text-align:right"><div class="pequeno">Enviado hoje</div><div class="grande">${R$(soma(enviados))}</div></div></div>
     <div class="pilha" style="margin-top:20px">
       <a class="btn pri" href="#/pedido/novo">Novo pedido</a>
       <a class="btn" href="#/saida">Saída</a>
@@ -1459,7 +1466,7 @@ function telaFormPedido(id) {
 /* ---------- detalhe do pedido ---------- */
 function historicoAuditoria(lista) {
   if (!lista.length) return vazio('Sem registros.');
-  const ROT = { cliente: 'Cliente', itens: 'Itens', entregador: 'Entregador', veiculo: 'Veículo', obs: 'Observações', nome: 'Nome', unidade: 'Unidade', minimo: 'Mínimo' };
+  const ROT = { cliente: 'Cliente', itens: 'Itens', entregador: 'Entregador', veiculo: 'Veículo', obs: 'Observações', nome: 'Nome', minimo: 'Mínimo', preco: 'Preço' };
   return lista.map(a => {
     let dif = '';
     if (a.antes && a.depois) {
@@ -1475,7 +1482,9 @@ function telaPedido(id) {
   const est = Calc.estado(DADOS, agora());
   const bloqueio = est.rascunho ? 'Há uma contagem de fechamento em andamento: envios ficam bloqueados até concluir ou descartar.' : est.pendente ? 'Abertura pendente: confirme o estoque inicial do novo dia para liberar envios.' : '';
   const aud = DADOS.auditoria.filter(a => a.pedidoId === p.id).sort((a, b) => a.seq - b.seq);
-  const tabela = `<table class="t"><tr><th>Produto</th><th>Quantidade</th></tr>${p.itens.map(i => `<tr><td>${esc(nomeProd(i.produtoId))}</td><td>${Q.fmt(i.qtd)} ${esc(un(i.produtoId))}</td></tr>`).join('')}</table>`;
+  const pm = prodMap();
+  const total = p.itens.reduce((a, i) => a + valorItem(i, pm), 0);
+  const tabela = `<table class="t"><tr><th>Produto</th><th>Qtd.</th><th>Valor</th></tr>${p.itens.map(i => `<tr><td>${esc(nomeProd(i.produtoId))}</td><td>${Q.fmt(i.qtd)}</td><td>${R$(valorItem(i, pm))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${R$(total)}</b></td></tr></table>`;
   const info = [['Criado às', p.criadoEm >= D.inicioDia(agora()) ? D.hora(p.criadoEm) : D.dataHora(p.criadoEm)], ['Entregador', p.entregador || 'Não informado'], ['Moto ou veículo', p.veiculo || 'Não informado'], p.enviadoEm ? ['Enviado às', p.enviadoEm >= D.inicioDia(agora()) ? D.hora(p.enviadoEm) : D.dataHora(p.enviadoEm)] : null, p.canceladoEm ? ['Cancelado em', D.dataHora(p.canceladoEm)] : null, p.justificativaCancelamento ? ['Motivo do cancelamento', p.justificativaCancelamento] : null]
     .filter(Boolean).map(([k, v]) => `<div class="item" style="padding:10px 0;min-height:0"><div class="cx pequeno">${k}</div><div class="dir" style="text-align:right">${esc(v)}</div></div>`).join('');
   let acoes = '';
@@ -1515,7 +1524,7 @@ function telaPedido(id) {
 /* =============================== ESTOQUE =============================== */
 function telaEstoque() {
   const est = Calc.estoque(DADOS);
-  const linha = x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${esc(x.p.nome)}${x.baixo ? ' <span class="badge alerta">Baixo</span>' : ''}</div><div class="t2">Saldo ${Q.fmt(x.saldo)} ${esc(x.p.unidade)} · Reservado ${Q.fmt(x.reservado)}${x.p.minimo !== null && x.p.minimo !== undefined ? ' · Mínimo ' + Q.fmt(x.p.minimo) : ''}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">disponível</div></div></a>`;
+  const linha = x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${esc(x.p.nome)}${x.baixo ? ' <span class="badge alerta">Baixo</span>' : ''}</div><div class="t2">${x.p.preco != null ? R$(x.p.preco) + ' · ' : ''}Saldo ${Q.fmt(x.saldo)} · Reservado ${Q.fmt(x.reservado)}${x.p.minimo !== null && x.p.minimo !== undefined ? ' · Mínimo ' + Q.fmt(x.p.minimo) : ''}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">disponível</div></div></a>`;
   const ativos = est.filter(x => x.p.ativo), inativos = est.filter(x => !x.p.ativo);
   return {
     titulo: 'Estoque',
@@ -1570,7 +1579,7 @@ function telaProduto(id) {
   const pedNum = pid => { const o = DADOS.pedidos.find(z => z.id === pid); return o ? o : null; };
   return {
     titulo: p.nome,
-    html: `<h1>${esc(p.nome)}</h1><div class="sub">${p.ativo ? 'Ativo' : 'Desativado'} · unidade: ${esc(p.unidade)}${p.minimo !== null && p.minimo !== undefined ? ' · mínimo ' + Q.fmt(p.minimo) : ' · sem mínimo'}</div>
+    html: `<h1>${esc(p.nome)}</h1><div class="sub">${p.ativo ? 'Ativo' : 'Desativado'} · ${p.preco != null ? R$(p.preco) : 'sem preço'}${p.minimo !== null && p.minimo !== undefined ? ' · mínimo ' + Q.fmt(p.minimo) : ' · sem mínimo'}</div>
     <div class="grade" style="grid-template-columns:1fr 1fr 1fr">
       <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.saldo)}</div><div class="r">Saldo</div></div>
       <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.reservado)}</div><div class="r">Reservado</div></div>
@@ -1601,6 +1610,7 @@ function telaFormProduto(id) {
     html: `<h1>${p ? 'Editar produto' : 'Novo produto'}</h1><div class="sub">${p ? 'O nome novo aparece em todo o sistema. O histórico guarda a alteração.' : 'O produto começa com saldo zero. Use Entrada para registrar o estoque.'}</div>
     <div class="card">
       <label class="campo"><span>Nome</span><input id="pf-nome" value="${esc(p ? p.nome : '')}" autocomplete="off"></label>
+      <label class="campo"><span>Preço (R$)</span><input id="pf-preco" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${p && p.preco != null ? (p.preco / 100).toFixed(2).replace('.', ',') : ''}"></label>
       <div class="campo" style="margin:0"><span>Avisar quando o disponível chegar a (opcional)</span>${stepper('pf-min', p && p.minimo !== null && p.minimo !== undefined ? Q.fmt(p.minimo) : '', { placeholder: 'Sem mínimo' })}</div>
     </div>
     <div class="pilha"><button class="btn pri" id="pf-salvar">Salvar</button><a class="btn" href="${p ? '#/produto/' + esc(p.id) : '#/estoque'}">Cancelar</a></div>`,
@@ -1609,7 +1619,10 @@ function telaFormProduto(id) {
         const txt = $('#pf-min', r).value.trim();
         const minimo = txt === '' ? null : Q.parse(txt);
         if (txt !== '' && minimo === null) return aviso('Estoque mínimo inválido. Use números a partir de 0, em passos de 0,5.', true);
-        const dados = { nome: $('#pf-nome', r).value, unidade: '', minimo };
+        const pt = $('#pf-preco', r).value.trim().replace(/\s|R\$/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+        let preco = null;
+        if (pt !== '') { if (!/^\d+(\.\d{1,2})?$/.test(pt)) return aviso('Preço inválido. Exemplo: 12,50', true); preco = Math.round(Number(pt) * 100); }
+        const dados = { nome: $('#pf-nome', r).value, unidade: '', minimo, preco };
         if (p) acao(() => Core.editarProduto(p.id, dados), { ok: 'Produto salvo', ir: '#/produto/' + p.id });
         else acao(() => Core.criarProduto(dados), { ok: 'Produto criado', ir: x => '#/produto/' + x.id });
       });
