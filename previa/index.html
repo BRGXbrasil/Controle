@@ -134,6 +134,18 @@ details>div{padding:12px 0 16px}
 .bola{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:var(--suave);color:var(--ter)}
 .passo.feito{color:var(--texto)}.passo.feito .bola{background:var(--pri);color:var(--pri-t)}
 .passo.atual{color:var(--texto);font-weight:500}.passo.atual .bola{background:var(--card);color:var(--acento);box-shadow:inset 0 0 0 2px var(--acento)}
+
+.sigla{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;padding:2px 7px;border-radius:6px;background:var(--suave);color:var(--texto);vertical-align:2px;margin-right:2px}
+h1 .sigla{font-size:15px;vertical-align:7px;padding:3px 9px}
+.filtros-mais{padding:0 16px;margin-bottom:14px}
+.filtros-mais>summary{padding:11px 0;font-size:15px;color:var(--sec)}
+.filtros-mais[open]>summary{border-bottom:0}
+.filtros-mais>div{padding:0 0 14px}
+.filtros-mais select{background:var(--suave)}
+.guia .pontos{display:flex;gap:6px;margin-bottom:18px}
+.guia .pontos span{width:6px;height:6px;border-radius:50%;background:var(--linha)}
+.guia .pontos span.on{background:var(--texto);width:18px;border-radius:3px}
+.guia .corpo{color:var(--texto);font-size:17px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -145,7 +157,7 @@ details>div{padding:12px 0 16px}
 const APP_ID = 'controle-estoque-entregas';
 const APP_VERSAO = '1.0.0';
 const SCHEMA = 1;
-const DB_NOME = 'controle-estoque-previa4';
+const DB_NOME = 'controle-estoque-previa5';
 const DB_VERSAO = 1;
 const STORES = ['produtos', 'pedidos', 'movimentos', 'fechamentos', 'auditoria', 'config'];
 const H24 = 24 * 3600 * 1000;
@@ -231,6 +243,11 @@ function cyrb53(str, seed) {
 }
 const R$ = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const valorItem = (it, prods) => Math.round(it.qtd / 2 * (it.preco ?? ((prods.get(it.produtoId) || {}).preco || 0)));
+const siglaAuto = nome => {
+  const pal = String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(w => w && !['DE', 'DA', 'DO', 'DAS', 'DOS', 'E', 'COM'].includes(w));
+  return pal.map(w => /^\d+$/.test(w) ? w : w[0]).join('').slice(0, 5) || '?';
+};
+const limparSigla = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const verificacao = texto => cyrb53(texto, 0) + cyrb53(texto, 7919);
 
 /* ----------------------------- IndexedDB ----------------------------- */
@@ -404,7 +421,7 @@ const Core = {
   },
 
   /* ------------------------------ Produtos ------------------------------ */
-  async criarProduto({ nome, unidade, minimo, preco }) {
+  async criarProduto({ nome, unidade, minimo, preco, sigla }) {
     if (preco !== null && preco !== undefined && (!Number.isInteger(preco) || preco < 0)) throw new ErroRegra('Preço inválido.');
     nome = limpar(nome);
     if (!nome) throw new ErroRegra('Informe o nome do produto.');
@@ -412,14 +429,14 @@ const Core = {
     return DB.tx(['produtos', 'auditoria'], 'readwrite', async s => {
       const todos = await s.produtos.todos();
       if (todos.some(p => norm(p.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
-      const p = { id: uid(), nome, unidade: limpar(unidade) || 'un', minimo: minimo ?? null, preco: preco ?? null, ativo: true, ordem: todos.reduce((a, x) => Math.max(a, x.ordem || 0), 0) + 1, criadoEm: Relogio.agora() };
+      const p = { id: uid(), nome, unidade: limpar(unidade) || 'un', minimo: minimo ?? null, preco: preco ?? null, sigla: limparSigla(sigla) || siglaAuto(nome), ativo: true, ordem: todos.reduce((a, x) => Math.max(a, x.ordem || 0), 0) + 1, criadoEm: Relogio.agora() };
       await s.produtos.add(p);
       await auditar(s, { tipo: 'produto_criado', produtoId: p.id, descricao: `Produto criado: ${nome}` });
       return p;
     });
   },
 
-  async editarProduto(id, { nome, unidade, minimo, preco }) {
+  async editarProduto(id, { nome, unidade, minimo, preco, sigla }) {
     if (preco !== null && preco !== undefined && (!Number.isInteger(preco) || preco < 0)) throw new ErroRegra('Preço inválido.');
     nome = limpar(nome);
     if (!nome) throw new ErroRegra('Informe o nome do produto.');
@@ -429,9 +446,9 @@ const Core = {
       const p = todos.find(x => x.id === id);
       if (!p) throw new ErroRegra('Produto não encontrado.');
       if (todos.some(x => x.id !== id && norm(x.nome) === norm(nome))) throw new ErroRegra(`Já existe um produto chamado "${nome}".`);
-      const antes = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco) };
-      p.nome = nome; p.unidade = limpar(unidade) || 'un'; p.minimo = minimo ?? null; p.preco = preco ?? null;
-      const depois = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco) };
+      const antes = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco), sigla: p.sigla || '' };
+      p.nome = nome; if (sigla !== undefined) p.sigla = limparSigla(sigla) || siglaAuto(nome); p.unidade = limpar(unidade) || 'un'; p.minimo = minimo ?? null; p.preco = preco ?? null;
+      const depois = { nome: p.nome, unidade: p.unidade, minimo: p.minimo === null ? '' : Q.fmt(p.minimo), preco: p.preco == null ? '' : R$(p.preco), sigla: p.sigla || '' };
       if (JSON.stringify(antes) === JSON.stringify(depois)) return p;
       await s.produtos.put(p);
       await auditar(s, { tipo: 'produto_editado', produtoId: id, descricao: `Produto alterado: ${antes.nome}${antes.nome !== nome ? ' para ' + nome : ''}`, antes, depois });
@@ -1114,6 +1131,9 @@ const F = {
 const agora = () => Relogio.agora();
 const prodMap = () => new Map(DADOS.produtos.map(p => [p.id, p]));
 const nomeProd = id => (prodMap().get(id) || {}).nome || 'Produto removido';
+const siglaDe = p => p ? (p.sigla || siglaAuto(p.nome)) : '?';
+const siglaProd = id => siglaDe(prodMap().get(id));
+const tagSigla = p => `<span class="sigla">${esc(siglaDe(p))}</span>`;
 const un = id => (prodMap().get(id) || {}).unidade || '';
 
 async function recarregar() {
@@ -1207,7 +1227,7 @@ document.addEventListener('click', e => {
   const inp = $('input', b.parentElement);
   const atual = Q.parse(inp.value);
   const base = atual === null ? 0 : atual;
-  const passo = +b.dataset.d * 2;
+  const passo = +b.dataset.d;
   let novo = base + passo;
   if (novo < 0) novo = 0;
   inp.value = Q.fmt(novo);
@@ -1219,7 +1239,7 @@ function badgePedido(p) {
   if (p.status === 'enviado') return '<span class="badge azul">Enviado</span>';
   return p.preparo.pronto ? '<span class="badge ok">Pronto</span>' : '<span class="badge alerta">Pendente</span>';
 }
-const resumo = itens => itens.map(i => `${nomeProd(i.produtoId)} ${Q.fmt(i.qtd)}`).join(', ');
+const resumo = itens => itens.map(i => `${siglaProd(i.produtoId)} ×${Q.fmt(i.qtd)}`).join('  ');
 function itemPedido(p) {
   const det = [resumo(p.itens), p.entregador, p.criadoEm >= D.inicioDia(agora()) ? D.hora(p.criadoEm) : D.dataHora(p.criadoEm)].filter(Boolean).map(esc).join(' · ');
   return `<a class="item" href="#/pedido/${esc(p.id)}"><div class="cx"><div class="t1">#${p.numero} ${esc(p.cliente)}</div><div class="t2">${det}</div></div><div class="dir">${badgePedido(p)}</div></a>`;
@@ -1238,10 +1258,11 @@ const ICONES = {
   pedidos: '<svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6"/></svg>',
   estoque: '<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>',
   historico: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  mais: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
   dados: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>'
 };
 function tabbar(aba) {
-  const abas = [['painel', 'Painel'], ['pedidos', 'Pedidos'], ['estoque', 'Estoque'], ['historico', 'Histórico'], ['dados', 'Dados']];
+  const abas = [['painel', 'Painel'], ['pedidos', 'Pedidos'], ['estoque', 'Estoque'], ['mais', 'Mais']];
   return `<nav class="tabbar">${abas.map(([k, n]) => `<a href="#/${k}" class="${k === aba ? 'ativo' : ''}">${ICONES[k]}${n}</a>`).join('')}</nav>`;
 }
 const BANNER = ['Falha na verificação de integridade', 'Fechamento atrasado', 'Abertura pendente', 'Contagem em andamento'];
@@ -1265,8 +1286,9 @@ const ROTAS = [
   [/^\/saida$/, 'painel', () => telaSaida()],
   [/^\/fechamento$/, 'painel', () => telaFechamento()],
   [/^\/abertura$/, 'painel', () => telaAbertura()],
-  [/^\/historico(?:\/(\w+))?$/, 'historico', m => telaHistorico(m[1] || 'pedidos')],
-  [/^\/dados$/, 'dados', () => telaDados()]
+  [/^\/mais$/, 'mais', () => telaMais()],
+  [/^\/historico(?:\/(\w+))?$/, 'mais', m => telaHistorico(m[1] || 'pedidos')],
+  [/^\/dados$/, 'mais', () => telaDados()]
 ];
 let rotaAtual = '';
 async function rotear() {
@@ -1384,13 +1406,13 @@ function telaPedidos(q) {
     titulo: 'Pedidos',
     html: `<h1>Pedidos</h1><div class="sub">${DADOS.pedidos.filter(p => p.status === 'aberto').length} não enviado(s)</div>
     <a class="btn pri" href="#/pedido/novo" style="margin-bottom:12px">Novo pedido</a>
-    <div class="filtros">
-      <input class="larga" id="fp-busca" type="search" placeholder="Buscar cliente ou número" value="${esc(f.busca)}" autocomplete="off">
+    <input id="fp-busca" type="search" placeholder="Buscar cliente ou número" value="${esc(f.busca)}" autocomplete="off" style="background:var(--card);margin-bottom:10px">
+    <details class="filtros-mais"${f.status !== 'abertos' || f.periodo !== 'todos' || f.produto || f.entregador ? ' open' : ''}><summary>Filtros</summary><div class="filtros" style="margin:0">
       <select id="fp-status">${opt('abertos', 'Não enviados', f.status)}${opt('aguardando', 'Prontos, aguardando envio', f.status)}${opt('enviados', 'Enviados', f.status)}${opt('cancelados', 'Cancelados', f.status)}${opt('todos', 'Todos', f.status)}</select>
       <select id="fp-periodo">${opt('todos', 'Qualquer data', f.periodo)}${opt('hoje', 'Hoje', f.periodo)}${opt('7', 'Últimos 7 dias', f.periodo)}${opt('30', 'Últimos 30 dias', f.periodo)}</select>
-      <select id="fp-produto">${opt('', 'Todos os produtos', f.produto)}${Calc.prods(DADOS).map(p => opt(p.id, p.nome, f.produto)).join('')}</select>
+      <select id="fp-produto">${opt('', 'Todos os produtos', f.produto)}${Calc.prods(DADOS).map(p => opt(p.id, siglaDe(p) + ' · ' + p.nome, f.produto)).join('')}</select>
       <select id="fp-entregador">${opt('', 'Todos os entregadores', f.entregador)}${entregadores.map(e => opt(e, e, f.entregador)).join('')}</select>
-    </div>
+    </div></details>
     <div id="fp-lista"></div>`,
     bind(r) {
       const desenhar = () => {
@@ -1419,7 +1441,7 @@ function telaFormPedido(id) {
   const opcoes = Calc.prods(DADOS).filter(x => x.ativo || usados.has(x.id));
   const itensIni = p ? p.itens.map(i => ({ produtoId: i.produtoId, qtd: Q.fmt(i.qtd) })) : [{ produtoId: '', qtd: '' }];
   const reservaPropria = pid => p && p.status === 'aberto' ? (p.itens.find(i => i.produtoId === pid) || { qtd: 0 }).qtd : 0;
-  const linha = (it, k) => `<div class="linha-item" data-k="${k}"><select class="it-prod" aria-label="Produto"><option value="">Escolha o produto</option>${opcoes.map(o => `<option value="${esc(o.id)}" ${o.id === it.produtoId ? 'selected' : ''}>${esc(o.nome)}${o.ativo ? '' : ' (desativado)'}</option>`).join('')}</select>${stepper('q' + k, it.qtd)}<button type="button" class="x" aria-label="Remover produto">×</button></div><div class="dica pequeno"></div>`;
+  const linha = (it, k) => `<div class="linha-item" data-k="${k}"><select class="it-prod" aria-label="Produto"><option value="">Escolha o produto</option>${opcoes.map(o => `<option value="${esc(o.id)}" ${o.id === it.produtoId ? 'selected' : ''}>${esc(siglaDe(o) + ' · ' + o.nome)}${o.ativo ? '' : ' (desativado)'}</option>`).join('')}</select>${stepper('q' + k, it.qtd)}<button type="button" class="x" aria-label="Remover produto">×</button></div><div class="dica pequeno"></div>`;
   let seq = itensIni.length;
   return {
     titulo: p ? `Editar pedido #${p.numero}` : 'Novo pedido',
@@ -1510,7 +1532,7 @@ function telaPedido(id) {
   const aud = DADOS.auditoria.filter(a => a.pedidoId === p.id).sort((a, b) => a.seq - b.seq);
   const pm = prodMap();
   const total = p.itens.reduce((a, i) => a + valorItem(i, pm), 0);
-  const tabela = `<table class="t"><tr><th>Produto</th><th>Qtd.</th><th>Valor</th></tr>${p.itens.map(i => `<tr><td>${esc(nomeProd(i.produtoId))}</td><td>${Q.fmt(i.qtd)}</td><td>${R$(valorItem(i, pm))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${R$(total)}</b></td></tr></table>`;
+  const tabela = `<table class="t"><tr><th>Produto</th><th>Qtd.</th><th>Valor</th></tr>${p.itens.map(i => `<tr><td>${tagSigla(pm.get(i.produtoId))} ${esc(nomeProd(i.produtoId))}</td><td>${Q.fmt(i.qtd)}</td><td>${R$(valorItem(i, pm))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${R$(total)}</b></td></tr></table>`;
   const info = [['Criado às', p.criadoEm >= D.inicioDia(agora()) ? D.hora(p.criadoEm) : D.dataHora(p.criadoEm)], ['Entregador', p.entregador || 'Não informado'], ['Moto ou veículo', p.veiculo || 'Não informado'], p.enviadoEm ? ['Enviado às', p.enviadoEm >= D.inicioDia(agora()) ? D.hora(p.enviadoEm) : D.dataHora(p.enviadoEm)] : null, p.canceladoEm ? ['Cancelado em', D.dataHora(p.canceladoEm)] : null, p.justificativaCancelamento ? ['Motivo do cancelamento', p.justificativaCancelamento] : null]
     .filter(Boolean).map(([k, v]) => `<div class="item" style="padding:10px 0;min-height:0"><div class="cx pequeno">${k}</div><div class="dir" style="text-align:right">${esc(v)}</div></div>`).join('');
   let acoes = '';
@@ -1550,7 +1572,7 @@ function telaPedido(id) {
 /* =============================== ESTOQUE =============================== */
 function telaEstoque() {
   const est = Calc.estoque(DADOS);
-  const linha = x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${esc(x.p.nome)}${x.baixo ? ' <span class="badge alerta">Baixo</span>' : ''}</div><div class="t2">${x.p.preco != null ? R$(x.p.preco) + ' · ' : ''}Saldo ${Q.fmt(x.saldo)} · Reservado ${Q.fmt(x.reservado)}${x.p.minimo !== null && x.p.minimo !== undefined ? ' · Mínimo ' + Q.fmt(x.p.minimo) : ''}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">disponível</div></div></a>`;
+  const linha = x => `<a class="item" href="#/produto/${esc(x.p.id)}"><div class="cx"><div class="t1">${tagSigla(x.p)} ${esc(x.p.nome)}${x.baixo ? ' <span class="badge alerta">Baixo</span>' : ''}</div><div class="t2">${x.p.preco != null ? R$(x.p.preco) + ' · ' : ''}Saldo ${Q.fmt(x.saldo)} · Reservado ${Q.fmt(x.reservado)}${x.p.minimo !== null && x.p.minimo !== undefined ? ' · Mínimo ' + Q.fmt(x.p.minimo) : ''}</div></div><div class="dir"><div class="grande ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:22px">${Q.fmt(x.disponivel)}</div><div class="pequeno">disponível</div></div></a>`;
   const ativos = est.filter(x => x.p.ativo), inativos = est.filter(x => !x.p.ativo);
   return {
     titulo: 'Estoque',
@@ -1572,7 +1594,7 @@ function telaEntrada(q) {
     html: `<h1>Entrada</h1><div class="sub">Registra produtos que chegaram ao estoque</div>
     ${bloqueio ? `<div class="card neg">${esc(bloqueio)}</div>` : ''}
     <div class="card">
-      <label class="campo"><span>Produto</span><select id="en-prod"><option value="">Escolha o produto</option>${ativos.map(p => `<option value="${esc(p.id)}" ${p.id === F.entradaProduto ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>
+      <label class="campo"><span>Produto</span><select id="en-prod"><option value="">Escolha o produto</option>${ativos.map(p => `<option value="${esc(p.id)}" ${p.id === F.entradaProduto ? 'selected' : ''}>${esc(siglaDe(p) + ' · ' + p.nome)}</option>`).join('')}</select></label>
       <div class="campo"><span>Quantidade</span>${stepper('en-qtd', '')}</div>
       <div class="pequeno" id="en-saldo" style="margin:-4px 4px 12px"></div>
       <label class="campo" style="margin:0"><span>Observação</span><input id="en-obs" placeholder="Opcional (fornecedor, nota etc.)" autocomplete="off"></label>
@@ -1605,13 +1627,14 @@ function telaProduto(id) {
   const pedNum = pid => { const o = DADOS.pedidos.find(z => z.id === pid); return o ? o : null; };
   return {
     titulo: p.nome,
-    html: `<h1>${esc(p.nome)}</h1><div class="sub">${p.ativo ? 'Ativo' : 'Desativado'} · ${p.preco != null ? R$(p.preco) : 'sem preço'}${p.minimo !== null && p.minimo !== undefined ? ' · mínimo ' + Q.fmt(p.minimo) : ' · sem mínimo'}</div>
+    html: `<h1>${tagSigla(p)} ${esc(p.nome)}</h1><div class="sub">${p.ativo ? 'Ativo' : 'Desativado'} · ${p.preco != null ? R$(p.preco) : 'sem preço'}${p.minimo !== null && p.minimo !== undefined ? ' · mínimo ' + Q.fmt(p.minimo) : ' · sem mínimo'}</div>
     <div class="grade" style="grid-template-columns:1fr 1fr 1fr">
       <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.saldo)}</div><div class="r">Saldo</div></div>
       <div class="ind"><div class="n" style="font-size:26px">${Q.fmt(x.reservado)}</div><div class="r">Reservado</div></div>
       <div class="ind"><div class="n ${x.disponivel < 0 ? 'neg' : ''}" style="font-size:26px">${Q.fmt(x.disponivel)}</div><div class="r">Disponível</div></div>
     </div>
-    <div class="acoes">${p.ativo ? `<a class="btn pri larga" href="#/entrada?p=${esc(p.id)}">Registrar entrada</a>` : ''}<a class="btn" href="#/produto/${esc(p.id)}/editar">Editar</a><button class="btn ${p.ativo ? 'perigo' : ''}" id="pr-ativo">${p.ativo ? 'Desativar' : 'Reativar'}</button>${excluivel ? '<button class="btn perigo larga" id="pr-excluir">Excluir produto</button>' : ''}</div>
+    <div class="acoes">${p.ativo ? `<a class="btn pri larga" href="#/entrada?p=${esc(p.id)}">Registrar entrada</a>` : ''}<a class="btn larga" href="#/produto/${esc(p.id)}/editar">Editar nome, sigla e preço</a></div>
+    <details><summary>Mais opções</summary><div class="pilha" style="margin:0"><button class="btn ${p.ativo ? 'perigo' : ''}" id="pr-ativo" style="background:var(--suave)">${p.ativo ? 'Desativar produto' : 'Reativar produto'}</button>${excluivel ? '<button class="btn perigo" id="pr-excluir" style="background:var(--suave)">Excluir produto</button>' : ''}</div></details>
     ${reservas.length ? `<h2>Reservado em</h2><div class="lista">${reservas.map(itemPedido).join('')}</div>` : ''}
     <h2>Movimentações</h2><div class="card">${comSaldo.length ? comSaldo.slice(0, 300).map(m => { const o = m.pedidoId ? pedNum(m.pedidoId) : null; return `<div class="hist"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(NOME_TIPO[m.tipo] || m.tipo)} <span class="${m.qtd < 0 ? 'neg' : 'pos'}">${Q.sinal(m.qtd)}</span></b><span class="pequeno">saldo ${Q.fmt(m.apos)}</span></div><div class="pequeno">${D.dataHora(m.em)}${o ? ` · <a href="#/pedido/${esc(o.id)}">#${o.numero} ${esc(o.cliente)}</a>` : m.obs ? ' · ' + esc(m.obs) : ''}</div>${m.justificativa ? `<div>Justificativa: ${esc(m.justificativa)}</div>` : ''}</div>`; }).join('') : vazio('Nenhuma movimentação ainda.')}</div>
     ${comSaldo.length > 300 ? '<p class="pequeno">Mostrando as 300 mais recentes. O histórico completo está na exportação CSV em Dados.</p>' : ''}`,
@@ -1636,11 +1659,16 @@ function telaFormProduto(id) {
     html: `<h1>${p ? 'Editar produto' : 'Novo produto'}</h1><div class="sub">${p ? 'O nome novo aparece em todo o sistema. O histórico guarda a alteração.' : 'O produto começa com saldo zero. Use Entrada para registrar o estoque.'}</div>
     <div class="card">
       <label class="campo"><span>Nome</span><input id="pf-nome" value="${esc(p ? p.nome : '')}" autocomplete="off"></label>
+      <label class="campo"><span>Sigla (aparece nos pedidos)</span><input id="pf-sigla" value="${esc(p ? siglaDe(p) : '')}" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Sugerida pelo nome"></label>
       <label class="campo"><span>Preço (R$)</span><input id="pf-preco" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${p && p.preco != null ? (p.preco / 100).toFixed(2).replace('.', ',') : ''}"></label>
       <div class="campo" style="margin:0"><span>Avisar quando o disponível chegar a (opcional)</span>${stepper('pf-min', p && p.minimo !== null && p.minimo !== undefined ? Q.fmt(p.minimo) : '', { placeholder: 'Sem mínimo' })}</div>
     </div>
     <div class="pilha"><button class="btn pri" id="pf-salvar">Salvar</button><a class="btn" href="${p ? '#/produto/' + esc(p.id) : '#/estoque'}">Cancelar</a></div>`,
     bind(r) {
+      const nm = $('#pf-nome', r), sg = $('#pf-sigla', r);
+      let manual = !!(p && p.sigla && p.sigla !== siglaAuto(p.nome));
+      sg.addEventListener('input', () => { manual = sg.value.trim() !== ''; });
+      nm.addEventListener('input', () => { if (!manual) sg.value = nm.value.trim() ? siglaAuto(nm.value) : ''; });
       $('#pf-salvar', r).addEventListener('click', () => {
         const txt = $('#pf-min', r).value.trim();
         const minimo = txt === '' ? null : Q.parse(txt);
@@ -1648,7 +1676,7 @@ function telaFormProduto(id) {
         const pt = $('#pf-preco', r).value.trim().replace(/\s|R\$/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
         let preco = null;
         if (pt !== '') { if (!/^\d+(\.\d{1,2})?$/.test(pt)) return aviso('Preço inválido. Exemplo: 12,50', true); preco = Math.round(Number(pt) * 100); }
-        const dados = { nome: $('#pf-nome', r).value, unidade: '', minimo, preco };
+        const dados = { nome: $('#pf-nome', r).value, unidade: '', minimo, preco, sigla: $('#pf-sigla', r).value };
         if (p) acao(() => Core.editarProduto(p.id, dados), { ok: 'Produto salvo', ir: '#/produto/' + p.id });
         else acao(() => Core.criarProduto(dados), { ok: 'Produto criado', ir: x => '#/produto/' + x.id });
       });
@@ -1995,6 +2023,52 @@ function telaDados() {
   };
 }
 
+function telaMais() {
+  return {
+    titulo: 'Mais',
+    html: `<h1>Mais</h1><div class="sub">Relatórios, backup e ajuda</div>
+    <div class="lista">
+      <a class="item" href="#/historico"><div class="cx"><div class="t1">Histórico e relatórios</div><div class="t2">Pedidos, estoque, fechamentos e comparações</div></div></a>
+      <a class="item" href="#/entrada"><div class="cx"><div class="t1">Entrada de estoque</div><div class="t2">Registrar produtos que chegaram</div></div></a>
+      <a class="item" href="#/dados"><div class="cx"><div class="t1">Backup e dados</div><div class="t2">Guardar uma cópia, restaurar e exportar planilhas</div></div></a>
+      <a class="item" href="#/mais" id="mais-guia"><div class="cx"><div class="t1">Como usar</div><div class="t2">Rever o guia passo a passo</div></div></a>
+    </div>`,
+    bind(r) { $('#mais-guia', r).addEventListener('click', e => { e.preventDefault(); abrirGuia(); }); }
+  };
+}
+
+/* ---------- guia do primeiro acesso ---------- */
+const GUIA_CHAVE = 'guia-visto:' + DB_NOME;
+const GUIA = [
+  ['Bem-vindo', 'Este sistema controla o seu estoque e as entregas do dia. Em 5 passos você vê como usar. Seus dados ficam só neste aparelho.'],
+  ['1. Produtos', 'Na aba Estoque, abra cada produto e toque em Editar para dar nome, sigla e preço. A sigla aparece nos pedidos para facilitar a leitura.'],
+  ['2. Entrada de estoque', 'Quando a mercadoria chegar, registre em Estoque, no botão Entrada de estoque. Quantidades aceitam inteiros ou meio, como 0,5 e 2,5.'],
+  ['3. Novo pedido', 'No Painel, toque em Novo pedido. Informe o cliente, os produtos com as quantidades, o entregador e o veículo.'],
+  ['4. Pronto e Saída', 'No Painel, cada pedido mostra os passos. Toque em Marcar como pronto quando estiver separado e embalado, e em Dar saída quando sair para entrega. O estoque só baixa na saída.'],
+  ['5. Fechar o dia', 'No fim do dia, toque em Fechar o dia e conferir. Conte cada produto e informe a quantidade. Se houver diferença, escreva o motivo.'],
+  ['Backup', 'Uma vez por semana, em Mais, Backup e dados, toque em Fazer backup agora e guarde o arquivo no iCloud Drive. Você pode rever este guia em Mais, Como usar.']
+];
+function abrirGuia() {
+  let i = 0;
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  const desenhar = () => {
+    const [t, x] = GUIA[i];
+    ov.innerHTML = `<div class="folha guia" role="dialog" aria-modal="true"><div class="pontos">${GUIA.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div><h3>${esc(t)}</h3><div class="corpo">${esc(x)}</div><div class="pilha"><button class="btn pri" data-g="prox">${i === GUIA.length - 1 ? 'Começar' : 'Próximo'}</button>${i > 0 ? '<button class="btn" data-g="volta">Voltar</button>' : ''}${i < GUIA.length - 1 ? '<button class="btn" data-g="pular" style="color:var(--sec)">Pular guia</button>' : ''}</div></div>`;
+  };
+  const fim = () => { try { localStorage.setItem(GUIA_CHAVE, '1'); } catch (e) { /* sem armazenamento */ } ov.remove(); };
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-g]');
+    if (!b) return;
+    if (b.dataset.g === 'prox') { if (i === GUIA.length - 1) fim(); else { i++; desenhar(); } }
+    else if (b.dataset.g === 'volta') { i--; desenhar(); }
+    else fim();
+  });
+  desenhar();
+  document.body.appendChild(ov);
+}
+function guiaVisto() { try { return localStorage.getItem(GUIA_CHAVE) === '1'; } catch (e) { return true; } }
+
 /* =============================== INÍCIO =============================== */
 async function iniciarApp() {
   DB.aoFechar = () => fatal('O banco de dados foi aberto em outra aba ou atualizado. Recarregue esta página.');
@@ -2003,6 +2077,7 @@ async function iniciarApp() {
   window.addEventListener('hashchange', () => rotear());
   if (!location.hash) history.replaceState(null, '', '#/painel');
   await rotear();
+  if (!guiaVisto()) abrirGuia();
   /* atualiza contadores e alerta de 24 h a cada minuto, sem atrapalhar quem está digitando */
   setInterval(() => {
     const ativo = document.activeElement;
