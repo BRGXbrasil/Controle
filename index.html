@@ -124,6 +124,16 @@ details>div{padding:12px 0 16px}
 .hist:first-child{border-top:0}
 .erro-fatal{padding:30px 20px;max-width:560px;margin:40px auto}
 .linhas-acao .item{min-height:56px}
+
+.jornada{padding:18px 20px 20px}
+.jtopo{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:inherit;font-size:17px}
+.passos{display:grid;grid-template-columns:1fr 1fr 1fr;margin:18px 0 16px;position:relative}
+.passos::before{content:"";position:absolute;top:13px;left:16.6%;right:16.6%;border-top:1.5px solid var(--linha)}
+.passo{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--ter);position:relative}
+.passo small{font-size:11px;min-height:14px}
+.bola{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:var(--suave);color:var(--ter)}
+.passo.feito{color:var(--texto)}.passo.feito .bola{background:var(--pri);color:var(--pri-t)}
+.passo.atual{color:var(--texto);font-weight:500}.passo.atual .bola{background:var(--card);color:var(--acento);box-shadow:inset 0 0 0 2px var(--acento)}
 </style>
 </head>
 <body>
@@ -1301,12 +1311,33 @@ function telaPainel() {
       ${ind('#/pedidos?status=enviados&periodo=hoje', enviados.length, 'Enviados')}
     </div>
     <div class="card" style="display:flex;justify-content:space-between;gap:12px"><div><div class="pequeno">Em pedidos pendentes</div><div class="grande">${R$(soma(abertos))}</div></div><div style="text-align:right"><div class="pequeno">Enviado hoje</div><div class="grande">${R$(soma(enviados))}</div></div></div>
-    <div class="pilha" style="margin-top:20px">
-      <a class="btn pri" href="#/pedido/novo">Novo pedido</a>
-      <a class="btn" href="#/saida">Saída</a>
-    </div>
-    <a class="btn" href="#/fechamento" style="margin-top:28px">Fechar o dia e conferir</a>`
+    <a class="btn pri" href="#/pedido/novo" style="margin-top:20px">Novo pedido</a>
+    <h2>Pedidos em andamento</h2>
+    ${abertos.length ? [...abertos].sort((a, b) => a.numero - b.numero).map(cartaoJornada).join('') : `<div class="card">${vazio('Nenhum pedido em andamento.')}</div>`}
+    <a class="btn" href="#/fechamento" style="margin-top:28px">Fechar o dia e conferir</a>`,
+    bind: ligarJornada
   };
+}
+
+function cartaoJornada(p) {
+  const pronto = !!p.preparo.pronto;
+  const passo = (n, rot, est, sub) => `<div class="passo ${est}"><span class="bola">${est === 'feito' ? '✓' : n}</span><span>${rot}</span><small>${sub || ''}</small></div>`;
+  const info = [resumo(p.itens), p.entregador, p.veiculo].filter(Boolean).join(' · ');
+  return `<div class="card jornada">
+    <a class="jtopo" href="#/pedido/${esc(p.id)}"><b>#${p.numero} ${esc(p.cliente)}</b><span class="pequeno">${D.hora(p.criadoEm)}</span></a>
+    <div class="pequeno" style="margin-top:2px">${esc(info)}</div>
+    <div class="passos">${passo(1, 'Pedido', 'feito', D.hora(p.criadoEm))}${passo(2, 'Pronto', pronto ? 'feito' : 'atual', pronto ? D.hora(p.preparo.pronto) : '')}${passo(3, 'Saída', pronto ? 'atual' : '', '')}</div>
+    ${pronto ? `<button class="btn pri" data-saida="${esc(p.id)}">Dar saída</button>` : `<button class="btn pri" data-pronto="${esc(p.id)}">Marcar como pronto</button>`}
+  </div>`;
+}
+async function darSaida(p) {
+  const corpo = `${p.cliente}\n${p.itens.map(i => `• ${nomeProd(i.produtoId)}: ${Q.fmt(i.qtd)}`).join('\n')}${p.entregador ? `\n\nEntregador: ${p.entregador}${p.veiculo ? ' · ' + p.veiculo : ''}` : ''}\n\nAs quantidades saem do estoque agora.${p.preparo.pronto ? '' : '\n\nAtenção: o pedido ainda não foi marcado como Pronto.'}`;
+  const c = await confirmar(`Dar saída no pedido #${p.numero}?`, corpo, { ok: 'Confirmar saída' });
+  if (c) acao(() => Core.enviarPedido(p.id), { ok: `Pedido #${p.numero} enviado` });
+}
+function ligarJornada(r) {
+  $$('[data-pronto]', r).forEach(b => b.addEventListener('click', () => { const p = DADOS.pedidos.find(x => x.id === b.dataset.pronto); acao(() => Core.marcarPreparo(p.id, 'pronto', true), { ok: `Pedido #${p.numero} pronto` }); }));
+  $$('[data-saida]', r).forEach(b => b.addEventListener('click', () => darSaida(DADOS.pedidos.find(x => x.id === b.dataset.saida))));
 }
 
 function telaSaida() {
@@ -1317,12 +1348,7 @@ function telaSaida() {
     html: `<h1>Saída</h1><div class="sub">Toque em "Dar saída" quando o pedido sair para entrega</div>
     <div class="lista">${abertos.length ? abertos.map(linha).join('') : vazio('Nenhum pedido pendente.')}</div>`,
     bind(r) {
-      $$('[data-saida]', r).forEach(b => b.addEventListener('click', async () => {
-        const p = DADOS.pedidos.find(x => x.id === b.dataset.saida);
-        const corpo = `${p.cliente}\n${p.itens.map(i => `• ${nomeProd(i.produtoId)}: ${Q.fmt(i.qtd)}`).join('\n')}${p.entregador ? `\n\nEntregador: ${p.entregador}${p.veiculo ? ' · ' + p.veiculo : ''}` : ''}\n\nAs quantidades saem do estoque agora.${p.preparo.pronto ? '' : '\n\nAtenção: o pedido ainda não foi marcado como Pronto.'}`;
-        const c = await confirmar(`Dar saída no pedido #${p.numero}?`, corpo, { ok: 'Confirmar saída' });
-        if (c) acao(() => Core.enviarPedido(p.id), { ok: `Pedido #${p.numero} enviado` });
-      }));
+      ligarJornada(r);
     }
   };
 }
